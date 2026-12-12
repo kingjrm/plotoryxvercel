@@ -1268,32 +1268,40 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
             width: 34px;
           }
           .wp-control-strip {
-            flex-direction: column;
-            align-items: stretch;
-            gap: 8px;
-            padding: 10px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 10px;
+            padding: 10px 12px;
             border-radius: 12px;
           }
           .wp-server-group {
-            flex-wrap: nowrap;
-            gap: 8px;
+            display: contents;
+          }
+          .wp-server-label {
+            order: 1;
+          }
+          .wp-strip-right {
+            order: 2;
+            width: auto;
+            margin-left: auto;
+            gap: 6px;
+          }
+          .wp-mini-btn {
+            flex: 0 0 auto;
+            padding: 5px 11px;
+            min-height: 30px;
           }
           .wp-server-pills {
+            order: 3;
+            flex: 0 0 100%;
+            width: 100%;
             flex-wrap: nowrap;
             overflow-x: auto;
             scrollbar-width: none;
             -webkit-overflow-scrolling: touch;
-            padding: 1px 0;
-          }
-          .wp-strip-right {
-            width: 100%;
-            margin-left: 0;
-            gap: 8px;
-          }
-          .wp-mini-btn {
-            flex: 1;
-            justify-content: center;
-            min-height: 34px;
+            padding: 2px 0 1px;
           }
           .wp-info-card {
             margin-top: 16px;
