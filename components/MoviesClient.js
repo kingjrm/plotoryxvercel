@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { Fragment, useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MovieCard from "@/components/MovieCard";
@@ -269,10 +269,21 @@ export default function MoviesClient({
                   <ion-icon name="star"></ion-icon> {featuredRating}
                 </span>
               )}
-              {featuredYear && <span>{featuredYear}</span>}
+              {featuredYear && (
+                <>
+                  {featuredRating && <span className="msm-dot" aria-hidden="true">&middot;</span>}
+                  <span>{featuredYear}</span>
+                </>
+              )}
+              {(featuredRating || featuredYear) && (
+                <span className="msm-dot" aria-hidden="true">&middot;</span>
+              )}
               <span>Movie</span>
               {featuredGenres.map((g) => (
-                <span key={g}>{g}</span>
+                <Fragment key={g}>
+                  <span className="msm-dot" aria-hidden="true">&middot;</span>
+                  <span>{g}</span>
+                </Fragment>
               ))}
             </div>
 
@@ -520,15 +531,14 @@ export default function MoviesClient({
           display: flex;
           align-items: center;
           flex-wrap: wrap;
-          gap: 0;
+          gap: 7px;
           margin-bottom: 10px;
           font-size: 0.82rem;
           color: rgba(255, 255, 255, 0.78);
         }
-        .movies-spotlight-meta > * + *::before {
-          content: '\\00B7';
-          margin: 0 7px;
+        .msm-dot {
           color: rgba(255, 255, 255, 0.45);
+          font-weight: 700;
         }
         .msm-rating {
           display: inline-flex;
