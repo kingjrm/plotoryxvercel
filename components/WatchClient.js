@@ -707,6 +707,10 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           flex-wrap: wrap;
           flex-shrink: 0;
         }
+        .wp-header-actions::-webkit-scrollbar,
+        .wp-server-pills::-webkit-scrollbar {
+          display: none;
+        }
         .wp-action-pill {
           display: inline-flex;
           align-items: center;
@@ -1211,18 +1215,144 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
             grid-template-columns: 1fr;
           }
           .wp-ep-sidebar {
-            max-height: 380px;
+            max-height: 400px;
+          }
+        }
+        @media (max-width: 768px) {
+          .wp-page {
+            padding-top: calc(var(--header-height) + 12px);
+            padding-bottom: 40px;
+          }
+          .wp-ambient-bg {
+            height: 300px;
+          }
+          .wp-ambient-scrim {
+            height: 340px;
+          }
+          .wp-header {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            margin-bottom: 12px;
+          }
+          .wp-header-left {
+            gap: 10px;
+          }
+          .wp-circle-btn {
+            width: 34px;
+            height: 34px;
+            font-size: 1rem;
+          }
+          .wp-title {
+            font-size: 1.08rem;
+          }
+          .wp-sub {
+            font-size: 0.74rem;
+          }
+          .wp-header-actions {
+            width: 100%;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            gap: 6px;
+            padding-bottom: 2px;
+          }
+          .wp-action-pill {
+            height: 34px;
+            padding: 0 12px;
+            font-size: 0.74rem;
+            flex-shrink: 0;
+          }
+          .wp-action-pill.icon-only {
+            width: 34px;
+          }
+          .wp-control-strip {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 12px;
+          }
+          .wp-server-group {
+            flex-wrap: nowrap;
+            gap: 8px;
+          }
+          .wp-server-pills {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            padding: 1px 0;
+          }
+          .wp-strip-right {
+            width: 100%;
+            margin-left: 0;
+            gap: 8px;
+          }
+          .wp-mini-btn {
+            flex: 1;
+            justify-content: center;
+            min-height: 34px;
+          }
+          .wp-info-card {
+            margin-top: 16px;
+            padding: 14px;
+            gap: 12px;
+          }
+          .wp-info-main {
+            min-width: 0;
+            width: 100%;
           }
         }
         @media (max-width: 600px) {
-          .wp-player-wrap {
-            border-radius: 12px;
+          .wp-container {
+            padding-left: 12px;
+            padding-right: 12px;
           }
+          .wp-theater {
+            gap: 14px;
+          }
+          .wp-player-col {
+            gap: 10px;
+          }
+          .wp-player-wrap {
+            border-radius: 10px;
+          }
+          .wp-ep-sidebar {
+            max-height: 370px;
+            border-radius: 14px;
+          }
+          .wp-ep-sidebar-head {
+            padding: 12px 14px;
+          }
+          .wp-season-menu {
+            min-width: 176px;
+            max-height: 240px;
+          }
+          .wp-ep-item {
+            gap: 10px;
+            padding: 7px;
+          }
+          .wp-ep-item-thumb {
+            flex: 0 0 90px;
+          }
+          .wp-ep-item-title {
+            font-size: 0.79rem;
+          }
+          .wp-ep-item-meta {
+            font-size: 0.68rem;
+          }
+          .wp-recs-section {
+            margin-top: 26px;
+          }
+        }
+        @media (max-width: 400px) {
           .wp-page .hide-sm {
             display: none;
           }
           .wp-action-pill {
-            padding: 0 11px;
+            padding: 0 10px;
           }
         }
       `}</style>
