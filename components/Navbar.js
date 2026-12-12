@@ -34,20 +34,36 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "s" && e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA") {
+      if (e.key === "Escape" && (searchFocused || mobileSearchOpen)) {
+        setSearchFocused(false);
+        setMobileSearchOpen(false);
+        searchInputRef.current?.blur();
+        return;
+      }
+      if (
+        (e.key === "s" || e.key === "/") &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        e.target.tagName !== "INPUT" &&
+        e.target.tagName !== "TEXTAREA"
+      ) {
         e.preventDefault();
         searchInputRef.current?.focus();
+        setSearchFocused(true);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [searchFocused, mobileSearchOpen]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (
-        liveResultsRef.current && !liveResultsRef.current.contains(e.target) &&
-        searchBarRef.current && !searchBarRef.current.contains(e.target)
+        liveResultsRef.current &&
+        !liveResultsRef.current.contains(e.target) &&
+        searchBarRef.current &&
+        !searchBarRef.current.contains(e.target)
       ) {
         setSearchFocused(false);
       }
@@ -65,27 +81,39 @@ export default function Navbar() {
           const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}`);
           const data = await res.json();
           if (data.results && data.results.length > 0) {
-            setSearchResults(data.results.filter((i) => i.media_type !== "person").slice(0, 5));
+            setSearchResults(
+              data.results.filter((i) => i.media_type !== "person").slice(0, 12)
+            );
           } else {
             setSearchResults([]);
           }
-        } catch (err) {
+        } catch {
           setSearchResults([]);
         } finally {
           setSearchLoading(false);
         }
-      }, 400);
+      }, 320);
     } else {
       setSearchResults([]);
     }
     return () => clearTimeout(searchTimeoutRef.current);
   }, [searchQuery]);
 
+  const filteredResults = searchResults
+    .filter((item) => {
+      const itemType = item.media_type || (item.title ? "movie" : "tv");
+      if (searchTab === "Movies") return itemType === "movie";
+      if (searchTab === "Shows") return itemType === "tv";
+      if (searchTab === "Anime") return Array.isArray(item.genre_ids) && item.genre_ids.includes(16);
+      return true;
+    })
+    .slice(0, 6);
+
   const saveRecent = (q) => {
     const trimmed = q.trim();
     if (!trimmed) return;
     const prev = JSON.parse(localStorage.getItem("recentSearches")) || [];
-    const next = [trimmed, ...prev.filter(r => r !== trimmed)].slice(0, 6);
+    const next = [trimmed, ...prev.filter((r) => r !== trimmed)].slice(0, 6);
     localStorage.setItem("recentSearches", JSON.stringify(next));
     setRecentSearches(next);
   };
@@ -146,7 +174,7 @@ export default function Navbar() {
 
         <div className="nav-actions">
           <div
-            className={`search-bar ${mobileSearchOpen ? "active" : ""}`}
+            className={`search-bar ${mobileSearchOpen ? "active" : ""} ${searchFocused ? "focused" : ""}`}
             id="searchBar"
             ref={searchBarRef}
           >
@@ -156,6 +184,7 @@ export default function Navbar() {
               id="mobileSearchTrigger"
               onClick={() => {
                 setMobileSearchOpen(true);
+                setSearchFocused(true);
                 setTimeout(() => searchInputRef.current?.focus(), 100);
               }}
             >
@@ -164,42 +193,72 @@ export default function Navbar() {
             </button>
 
             <form onSubmit={handleSearchSubmit} id="searchForm">
-                <span className="search-input-icon">
-                  <ion-icon name="search-outline"></ion-icon>
-                </span>
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  placeholder="Titles, people, genres..."
-                  id="searchInput"
-                  autoComplete="off"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onFocus={() => setSearchFocused(true)}
-                />
-                {searchQuery && (
+              <span className="search-input-icon">
+                <ion-icon name="search-outline"></ion-icon>
+              </span>
+              <input
+                ref={searchInputRef}
+                type="text"
+                placeholder="Search movies, shows..."
+                id="searchInput"
+                autoComplete="off"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+              />
+              {searchQuery ? (
+                <div className="search-right-actions">
                   <button
                     type="button"
                     className="close-search-btn"
                     id="closeSearchBtn"
-                    onClick={() => { setMobileSearchOpen(false); setSearchQuery(""); setSearchFocused(false); }}
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearchQuery("");
+                      searchInputRef.current?.focus();
+                    }}
                   >
                     <ion-icon name="close-outline"></ion-icon>
                   </button>
-                )}
-              </form>
+                  <button type="submit" className="search-go-pill" aria-label="Search">
+                    <span>Go</span>
+                    <ion-icon name="arrow-forward-outline"></ion-icon>
+                  </button>
+                </div>
+              ) : (
+                <kbd className="search-kbd" title="Press S to search">S</kbd>
+              )}
+              {mobileSearchOpen && (
+                <button
+                  type="button"
+                  className="mobile-close-search"
+                  aria-label="Close mobile search"
+                  onClick={() => {
+                    setMobileSearchOpen(false);
+                    setSearchFocused(false);
+                  }}
+                >
+                  <ion-icon name="close-outline"></ion-icon>
+                </button>
+              )}
+            </form>
 
             {searchFocused && (
               <div className="search-dropdown" ref={liveResultsRef}>
                 {/* Filter tabs */}
-                <div className="search-tabs">
-                  {["All", "Movies", "Shows", "Anime"].map(tab => (
-                    <button
-                      key={tab}
-                      className={`search-tab-btn ${searchTab === tab ? "active" : ""}`}
-                      onClick={() => setSearchTab(tab)}
-                    >{tab}</button>
-                  ))}
+                <div className="search-tabs-wrap">
+                  <div className="search-tabs">
+                    {["All", "Movies", "Shows", "Anime"].map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        className={`search-tab-btn ${searchTab === tab ? "active" : ""}`}
+                        onClick={() => setSearchTab(tab)}
+                      >
+                        {tab}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Recent searches — shown when no query */}
@@ -207,14 +266,37 @@ export default function Navbar() {
                   <div className="search-recents">
                     <div className="search-recents-header">
                       <span className="search-recents-label">RECENT</span>
-                      <button className="search-clear-btn" onClick={() => { setRecentSearches([]); localStorage.removeItem("recentSearches"); }}>Clear</button>
+                      <button
+                        type="button"
+                        className="search-clear-btn"
+                        onClick={() => {
+                          setRecentSearches([]);
+                          localStorage.removeItem("recentSearches");
+                        }}
+                      >
+                        Clear
+                      </button>
                     </div>
                     {recentSearches.map((r, i) => (
-                      <button key={i} className="search-recent-item" onClick={() => { setSearchQuery(r); setSearchFocused(true); }}>
+                      <button
+                        key={i}
+                        type="button"
+                        className="search-recent-item"
+                        onClick={() => {
+                          setSearchQuery(r);
+                          setSearchFocused(true);
+                        }}
+                      >
                         <ion-icon name="time-outline"></ion-icon>
-                        {r}
+                        <span>{r}</span>
                       </button>
                     ))}
+                  </div>
+                )}
+
+                {searchQuery.trim().length <= 2 && recentSearches.length === 0 && (
+                  <div className="search-empty">
+                    Type at least 3 characters to search
                   </div>
                 )}
 
@@ -226,31 +308,66 @@ export default function Navbar() {
                         <ion-icon name="sync-outline"></ion-icon> Searching...
                       </div>
                     )}
-                    {!searchLoading && searchResults.length === 0 && (
-                      <div className="search-empty">No results for "{searchQuery}"</div>
+                    {!searchLoading && filteredResults.length === 0 && (
+                      <div className="search-empty">
+                        No {searchTab !== "All" ? searchTab.toLowerCase() + " " : ""}results for &ldquo;{searchQuery}&rdquo;
+                      </div>
                     )}
-                    {!searchLoading && searchResults.map((item) => {
-                      const itemTitle = item.title || item.name;
-                      const itemType = item.title ? "movie" : "tv";
-                      const year = (item.release_date || item.first_air_date || "").substring(0, 4);
-                      const rating = item.vote_average ? (Math.round(item.vote_average * 10) / 10) : null;
-                      const posterUrl = item.poster_path ? `https://image.tmdb.org/t/p/w92${item.poster_path}` : "";
-                      return (
-                        <Link key={item.id} href={`/details?id=${item.id}&type=${itemType}`} className="search-result-item" onClick={() => handleSearchItemClick(itemTitle)}>
-                          <div className="search-result-thumb">
-                            {posterUrl ? <img src={posterUrl} alt={itemTitle} /> : <ion-icon name="film-outline"></ion-icon>}
-                          </div>
-                          <div className="search-result-info">
-                            <div className="search-result-title">{itemTitle}</div>
-                            <div className="search-result-meta">
-                              {rating && <span className="srm-rating">⭐ {rating}</span>}
-                              {year && <span>{year}</span>}
-                              <span className="srm-type">{itemType === "movie" ? "Movie" : "TV Show"}</span>
+                    {!searchLoading &&
+                      filteredResults.map((item) => {
+                        const itemTitle = item.title || item.name;
+                        const itemType =
+                          item.media_type === "tv" || (!item.title && item.name)
+                            ? "tv"
+                            : "movie";
+                        const year = (item.release_date || item.first_air_date || "").substring(0, 4);
+                        const rating = item.vote_average
+                          ? (Math.round(item.vote_average * 10) / 10).toFixed(1)
+                          : null;
+                        const posterUrl = item.poster_path
+                          ? `https://image.tmdb.org/t/p/w92${item.poster_path}`
+                          : "";
+                        return (
+                          <Link
+                            key={`${itemType}-${item.id}`}
+                            href={`/details?id=${item.id}&type=${itemType}`}
+                            className="search-result-item"
+                            onClick={() => handleSearchItemClick(itemTitle)}
+                          >
+                            <div className="search-result-thumb">
+                              {posterUrl ? (
+                                <img src={posterUrl} alt={itemTitle} />
+                              ) : (
+                                <ion-icon name="film-outline"></ion-icon>
+                              )}
                             </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
+                            <div className="search-result-info">
+                              <div className="search-result-title">{itemTitle}</div>
+                              <div className="search-result-meta">
+                                {rating && (
+                                  <span className="srm-rating">
+                                    <ion-icon name="star"></ion-icon> {rating}
+                                  </span>
+                                )}
+                                {year && <span>{year}</span>}
+                                <span className="srm-type">
+                                  {itemType === "movie" ? "Movie" : "TV Show"}
+                                </span>
+                              </div>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    {!searchLoading && filteredResults.length > 0 && (
+                      <button
+                        type="button"
+                        className="search-see-all-btn"
+                        onClick={handleSearchSubmit}
+                      >
+                        <span>See all results for &ldquo;{searchQuery.trim()}&rdquo;</span>
+                        <ion-icon name="arrow-forward-outline"></ion-icon>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
