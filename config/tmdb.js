@@ -125,3 +125,17 @@ export function formatReleaseDate(dateStr) {
     timeZone: "UTC",
   });
 }
+
+/**
+ * Formats a YYYY-MM-DD TMDB date into a compact badge label (e.g. "Dec 18").
+ */
+export function formatShortDate(dateStr) {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return "";
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}

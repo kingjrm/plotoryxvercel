@@ -6202,3 +6202,134 @@ button.details-cast-card {
     margin-top: 8px;
     box-shadow: 0 8px 24px rgba(229, 9, 20, 0.32);
 }
+
+
+/* =========================================================
+   HOME CINE SHOWCASE ROWS (THEATERS, GENRE CARDS, FRANCHISES, COMING SOON)
+========================================================= */
+.home-wide-slider {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 8px 4px 16px;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.home-wide-slider::-webkit-scrollbar {
+    display: none;
+}
+.home-landscape-card {
+    position: relative;
+    flex: 0 0 285px;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-decoration: none;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
+}
+.home-landscape-card.home-genre-card {
+    flex: 0 0 236px;
+}
+.home-landscape-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.72);
+}
+.home-landscape-card > img:not(.home-landscape-logo) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-landscape-card:hover > img:not(.home-landscape-logo) {
+    transform: scale(1.045);
+}
+.home-landscape-scrim,
+.home-genre-tint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.home-landscape-scrim {
+    background:
+        linear-gradient(to top, rgba(6, 6, 8, 0.9) 0%, rgba(6, 6, 8, 0.28) 48%, transparent 100%),
+        linear-gradient(to right, rgba(6, 6, 8, 0.45) 0%, transparent 55%);
+}
+.home-landscape-logo {
+    position: absolute;
+    left: 14px;
+    bottom: 12px;
+    z-index: 3;
+    max-height: 44px;
+    max-width: 62%;
+    width: auto;
+    object-fit: contain;
+    object-position: left bottom;
+    filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.88));
+    pointer-events: none;
+}
+.home-landscape-label {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    z-index: 3;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+.home-soon-date-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 4;
+    padding: 3px 9px;
+    border-radius: 7px;
+    background: rgba(14, 14, 18, 0.74);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    pointer-events: none;
+}
+
+@media (max-width: 1024px) {
+    .home-landscape-card {
+        flex: 0 0 245px;
+    }
+    .home-landscape-card.home-genre-card {
+        flex: 0 0 205px;
+    }
+}
+@media (max-width: 640px) {
+    .home-landscape-card {
+        flex: 0 0 212px;
+    }
+    .home-landscape-card.home-genre-card {
+        flex: 0 0 180px;
+    }
+    .home-landscape-logo {
+        max-height: 34px;
+        left: 11px;
+        bottom: 10px;
+    }
+    .home-landscape-label {
+        font-size: 0.92rem;
+        left: 11px;
+        bottom: 10px;
+    }
+}

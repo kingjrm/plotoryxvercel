@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MovieCard from "@/components/MovieCard";
-import { formatReleaseDate, getTmdbLogoUrl, isComingSoon } from "@/config/tmdb";
+import { formatReleaseDate, formatShortDate, getTmdbLogoUrl, isComingSoon } from "@/config/tmdb";
 
 export default function HomePageClient({
   trending,
@@ -12,6 +12,10 @@ export default function HomePageClient({
   topTv,
   topOneDetails,
   heroMetaById = {},
+  newInTheaters = [],
+  comingSoonMovies = [],
+  genreCards = [],
+  franchiseCards = [],
 }) {
   const router = useRouter();
   // Carousel State
@@ -492,6 +496,59 @@ export default function HomePageClient({
 
       {/* Main Movie Content Sections */}
       <div className="container">
+        {/* New in Theaters (Cinematic 16:9 Logo Cards) */}
+        {newInTheaters.length > 0 && (
+          <section className="reveal-section">
+            <div className="section-heading">
+              <h2 className="section-title">
+                New in Theaters
+                <Link href="/movies?list=now_playing" className="section-arrow-link">
+                  See all <ion-icon name="chevron-forward-outline"></ion-icon>
+                </Link>
+              </h2>
+              <p className="section-subtitle">Currently playing in cinemas</p>
+            </div>
+            <div className="movie-slider-wrapper">
+              <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
+                <ion-icon name="chevron-back-outline"></ion-icon>
+              </button>
+              <div className="movie-slider home-wide-slider">
+                {newInTheaters.map((movie) => {
+                  const href = `/details?id=${movie.id}&type=movie`;
+                  return (
+                    <Link
+                      key={`theater-${movie.id}`}
+                      href={href}
+                      className="home-landscape-card theater-card"
+                      onClick={(e) => handleTopCardNavigate(e, href)}
+                    >
+                      <img
+                        loading="lazy"
+                        src={`https://image.tmdb.org/t/p/w780${movie.backdrop_path}`}
+                        alt={movie.title}
+                      />
+                      <div className="home-landscape-scrim" />
+                      {movie.logoUrl ? (
+                        <img
+                          loading="lazy"
+                          src={movie.logoUrl}
+                          alt={movie.title}
+                          className="home-landscape-logo"
+                        />
+                      ) : (
+                        <div className="home-landscape-label">{movie.title}</div>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+              <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
+            </div>
+          </section>
+        )}
+
         {/* TOP 10 Today (Spotlight + Ranked Posters) */}
         {topTen.length > 0 && (
           <section className="reveal-section top10-section">
@@ -725,47 +782,144 @@ export default function HomePageClient({
           </div>
         </section>
 
-        {/* Popular Genres — moved below content rows */}
-        <section className="reveal-section">
-          <div className="section-heading">
-            <h2 className="section-title">Browse by Genre</h2>
-            <p className="section-subtitle">Find something in your mood</p>
-          </div>
-          <div className="genre-row" style={{ display: "flex", gap: "12px", overflowX: "auto", padding: "4px 4px 20px", scrollbarWidth: "none", msOverflowStyle: "none" }}>
-            <Link href="/movies?genre=28" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(229, 9, 20, 0.12) 0%, rgba(229, 9, 20, 0.02) 100%)", borderColor: "rgba(229, 9, 20, 0.18)" }}>
-              <ion-icon name="flame-outline" style={{ fontSize: "1.4rem", color: "#e50914", marginRight: "8px" }}></ion-icon>
-              <span>Action</span>
-            </Link>
-            <Link href="/movies?genre=35" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(245, 197, 24, 0.12) 0%, rgba(245, 197, 24, 0.02) 100%)", borderColor: "rgba(245, 197, 24, 0.18)" }}>
-              <ion-icon name="happy-outline" style={{ fontSize: "1.4rem", color: "#f5c518", marginRight: "8px" }}></ion-icon>
-              <span>Comedy</span>
-            </Link>
-            <Link href="/movies?genre=878" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(26, 115, 232, 0.12) 0%, rgba(26, 115, 232, 0.02) 100%)", borderColor: "rgba(26, 115, 232, 0.18)" }}>
-              <ion-icon name="planet-outline" style={{ fontSize: "1.4rem", color: "#1a73e8", marginRight: "8px" }}></ion-icon>
-              <span>Sci-Fi</span>
-            </Link>
-            <Link href="/movies?genre=18" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(168, 85, 247, 0.12) 0%, rgba(168, 85, 247, 0.02) 100%)", borderColor: "rgba(168, 85, 247, 0.18)" }}>
-              <ion-icon name="sad-outline" style={{ fontSize: "1.4rem", color: "#a855f7", marginRight: "8px" }}></ion-icon>
-              <span>Drama</span>
-            </Link>
-            <Link href="/movies?genre=53" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(236, 72, 153, 0.12) 0%, rgba(236, 72, 153, 0.02) 100%)", borderColor: "rgba(236, 72, 153, 0.18)" }}>
-              <ion-icon name="skull-outline" style={{ fontSize: "1.4rem", color: "#ec4899", marginRight: "8px" }}></ion-icon>
-              <span>Thriller</span>
-            </Link>
-            <Link href="/movies?genre=27" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(239, 68, 68, 0.02) 100%)", borderColor: "rgba(239, 68, 68, 0.18)" }}>
-              <ion-icon name="thunderstorm-outline" style={{ fontSize: "1.4rem", color: "#ef4444", marginRight: "8px" }}></ion-icon>
-              <span>Horror</span>
-            </Link>
-            <Link href="/movies?genre=10749" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(244, 63, 94, 0.12) 0%, rgba(244, 63, 94, 0.02) 100%)", borderColor: "rgba(244, 63, 94, 0.18)" }}>
-              <ion-icon name="heart-outline" style={{ fontSize: "1.4rem", color: "#f43f5e", marginRight: "8px" }}></ion-icon>
-              <span>Romance</span>
-            </Link>
-            <Link href="/movies?genre=16" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(16, 185, 129, 0.02) 100%)", borderColor: "rgba(16, 185, 129, 0.18)" }}>
-              <ion-icon name="color-palette-outline" style={{ fontSize: "1.4rem", color: "#10b981", marginRight: "8px" }}></ion-icon>
-              <span>Animation</span>
-            </Link>
-          </div>
-        </section>
+        {/* Browse by Genre (Visual Backdrop Cards) */}
+        {genreCards.length > 0 && (
+          <section className="reveal-section">
+            <div className="section-heading">
+              <h2 className="section-title">
+                Browse by Genre
+                <Link href="/genres" className="section-arrow-link">
+                  See all <ion-icon name="chevron-forward-outline"></ion-icon>
+                </Link>
+              </h2>
+              <p className="section-subtitle">Find something in your mood</p>
+            </div>
+            <div className="movie-slider-wrapper">
+              <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
+                <ion-icon name="chevron-back-outline"></ion-icon>
+              </button>
+              <div className="movie-slider home-wide-slider home-genre-slider">
+                {genreCards.map((g) => (
+                  <Link
+                    key={`home-genre-${g.id}`}
+                    href={`/movies?genre=${g.id}`}
+                    className="home-landscape-card home-genre-card"
+                  >
+                    {g.backdropPath && (
+                      <img
+                        loading="lazy"
+                        src={`https://image.tmdb.org/t/p/w780${g.backdropPath}`}
+                        alt={g.name}
+                      />
+                    )}
+                    <div
+                      className="home-genre-tint"
+                      style={{
+                        background: `radial-gradient(ellipse at 18% 92%, ${g.accent} 0%, transparent 65%), linear-gradient(to top, rgba(6, 6, 8, 0.88) 0%, rgba(6, 6, 8, 0.16) 55%, transparent 100%)`,
+                      }}
+                    />
+                    <div className="home-landscape-label">{g.name}</div>
+                  </Link>
+                ))}
+              </div>
+              <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Franchises (Collection Cards) */}
+        {franchiseCards.length > 0 && (
+          <section className="reveal-section">
+            <div className="section-heading">
+              <h2 className="section-title">Franchises</h2>
+              <p className="section-subtitle">Iconic sagas and cinematic universes</p>
+            </div>
+            <div className="movie-slider-wrapper">
+              <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
+                <ion-icon name="chevron-back-outline"></ion-icon>
+              </button>
+              <div className="movie-slider home-wide-slider">
+                {franchiseCards.map((f) => (
+                  <Link
+                    key={`franchise-${f.id}`}
+                    href={`/collection?id=${f.id}`}
+                    className="home-landscape-card franchise-card"
+                  >
+                    <img
+                      loading="lazy"
+                      src={`https://image.tmdb.org/t/p/w780${f.backdropPath}`}
+                      alt={f.title}
+                    />
+                    <div className="home-landscape-scrim" />
+                    <div className="home-landscape-label">{f.title}</div>
+                  </Link>
+                ))}
+              </div>
+              <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Coming Soon (Upcoming Release Date Cards) */}
+        {comingSoonMovies.length > 0 && (
+          <section className="reveal-section">
+            <div className="section-heading">
+              <h2 className="section-title">
+                Coming Soon
+                <Link href="/movies?list=upcoming" className="section-arrow-link">
+                  See all <ion-icon name="chevron-forward-outline"></ion-icon>
+                </Link>
+              </h2>
+              <p className="section-subtitle">Upcoming theatrical &amp; streaming releases</p>
+            </div>
+            <div className="movie-slider-wrapper">
+              <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
+                <ion-icon name="chevron-back-outline"></ion-icon>
+              </button>
+              <div className="movie-slider home-wide-slider">
+                {comingSoonMovies.map((movie) => {
+                  const href = `/details?id=${movie.id}&type=movie`;
+                  const shortDate = formatShortDate(movie.release_date);
+                  return (
+                    <Link
+                      key={`soon-${movie.id}`}
+                      href={href}
+                      className="home-landscape-card soon-card"
+                      onClick={(e) => handleTopCardNavigate(e, href)}
+                    >
+                      <img
+                        loading="lazy"
+                        src={`https://image.tmdb.org/t/p/w780${movie.backdrop_path}`}
+                        alt={movie.title}
+                      />
+                      <div className="home-landscape-scrim" />
+                      {shortDate && (
+                        <span className="home-soon-date-pill">{shortDate}</span>
+                      )}
+                      {movie.logoUrl ? (
+                        <img
+                          loading="lazy"
+                          src={movie.logoUrl}
+                          alt={movie.title}
+                          className="home-landscape-logo"
+                        />
+                      ) : (
+                        <div className="home-landscape-label">{movie.title}</div>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+              <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Trailer Modal for TOP 1 */}
