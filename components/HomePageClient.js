@@ -2,12 +2,19 @@
 
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import MovieCard from "@/components/MovieCard";
 
-export default function HomePageClient({ trending, popularMovies, topTv }) {
+export default function HomePageClient({ trending, popularMovies, topTv, topOneDetails }) {
+  const router = useRouter();
   // Carousel State
   const [currentSlide, setCurrentSlide] = useState(0);
   const carouselTimer = useRef(null);
+  const heroRef = useRef(null);
+  const progressBarRef = useRef(null);
+
+  // Trailer Modal State (for TOP 1 spotlight card)
+  const [trailerOpen, setTrailerOpen] = useState(false);
 
   // Continue Watching State
   const [continueWatchingList, setContinueWatchingList] = useState([]);
@@ -48,12 +55,91 @@ export default function HomePageClient({ trending, popularMovies, topTv }) {
   };
 
   const heroes = trending?.results?.slice(0, 5) || [];
+  const topTen = trending?.results?.slice(0, 10) || [];
+
+  // Extract Top #1 spotlight metadata (logo, cast, trailer)
+  const topOneLogoPath =
+    topOneDetails?.images?.logos?.find((l) => l.iso_639_1 === "en")?.file_path ||
+    topOneDetails?.images?.logos?.[0]?.file_path ||
+    "";
+  const topOneCast = (topOneDetails?.credits?.cast || [])
+    .slice(0, 4)
+    .map((c) => c.name)
+    .join(", ");
+  const topOneTrailerKey =
+    (topOneDetails?.videos?.results || []).find(
+      (v) => v.site === "YouTube" && (v.type === "Trailer" || v.type === "Teaser")
+    )?.key || "";
 
   // Initialize Continue Watching from localStorage
   useEffect(() => {
     const list = JSON.parse(localStorage.getItem("continueWatching")) || [];
     setContinueWatchingList(list);
   }, []);
+
+  // Scroll-driven progress bar + subtle hero parallax (no React re-renders during scroll)
+  useEffect(() => {
+    let rafId = null;
+
+    const updateScrollEffects = () => {
+      rafId = null;
+      const scrollY = window.scrollY || 0;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? Math.min(1, Math.max(0, scrollY / docHeight)) : 0;
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress})`;
+      }
+
+      if (heroRef.current) {
+        const heroHeight = heroRef.current.offsetHeight || 600;
+        const heroRatio = Math.min(1, Math.max(0, scrollY / heroHeight));
+        heroRef.current.style.setProperty("--hero-scroll", heroRatio.toFixed(4));
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScrollEffects);
+      }
+    };
+
+    updateScrollEffects();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  // IntersectionObserver for modern section scroll reveals
+  useEffect(() => {
+    const sections = Array.from(document.querySelectorAll(".reveal-section"));
+    if (sections.length === 0) return;
+
+    if (!("IntersectionObserver" in window)) {
+      sections.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
+    );
+
+    sections.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [continueWatchingList.length]);
 
   // Carousel timer
   useEffect(() => {
@@ -178,21 +264,53 @@ export default function HomePageClient({ trending, popularMovies, topTv }) {
     document.body.style.overflow = "";
   };
 
-  // Listen for escape key on roulette modal
+  // Listen for escape key on roulette & trailer modals
   useEffect(() => {
     const handleEsc = (e) => {
-      if (e.key === "Escape" && rouletteActive) {
-        closeRoulette();
+      if (e.key === "Escape") {
+        if (trailerOpen) setTrailerOpen(false);
+        else if (rouletteActive) closeRoulette();
       }
     };
     document.addEventListener("keydown", handleEsc);
     return () => document.removeEventListener("keydown", handleEsc);
-  }, [rouletteActive]);
+  }, [rouletteActive, trailerOpen]);
+
+  useEffect(() => {
+    if (!trailerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [trailerOpen]);
+
+  const handleTopCardNavigate = (e, href) => {
+    e.preventDefault();
+    const card = e.currentTarget;
+    card.classList.add("card-clicking");
+    const slider = card.closest(".movie-slider");
+    if (slider) {
+      slider.querySelectorAll(".movie-card, .top10-card").forEach((other) => {
+        if (other !== card) {
+          other.style.opacity = "0.25";
+          other.style.transform = "scale(0.96)";
+          other.style.filter = "blur(1px)";
+        }
+      });
+    }
+    setTimeout(() => router.push(href), 220);
+  };
 
   return (
     <>
+      {/* Scroll progress indicator */}
+      <div className="scroll-progress-track" aria-hidden="true">
+        <div className="scroll-progress-bar" ref={progressBarRef} />
+      </div>
+
       {/* Hero Section */}
-      <div className="hero">
+      <div className="hero" ref={heroRef}>
         <div className="carousel-container">
           {heroes.map((item, index) => {
             const itemBg = item.backdrop_path
@@ -252,7 +370,7 @@ export default function HomePageClient({ trending, popularMovies, topTv }) {
 
       {/* Continue Watching Section */}
       {continueWatchingList.length > 0 && (
-        <div className="container" id="continueWatchingSection" style={{ paddingTop: "10px" }}>
+        <section className="container reveal-section" id="continueWatchingSection" style={{ paddingTop: "10px" }}>
           <div className="section-heading">
             <h2 className="section-title">Continue Watching</h2>
             <p className="section-subtitle">Pick up where you left off</p>
@@ -310,119 +428,315 @@ export default function HomePageClient({ trending, popularMovies, topTv }) {
               <ion-icon name="chevron-forward-outline"></ion-icon>
             </button>
           </div>
-        </div>
+        </section>
       )}
-
-
 
       {/* Main Movie Content Sections */}
       <div className="container">
+        {/* TOP 10 Today (Spotlight + Ranked Posters) */}
+        {topTen.length > 0 && (
+          <section className="reveal-section top10-section">
+            <div className="section-heading">
+              <h2 className="section-title">
+                TOP 10 on Plotoryx
+                <Link href="/trending" className="section-arrow-link">See all <ion-icon name="chevron-forward-outline"></ion-icon></Link>
+              </h2>
+              <p className="section-subtitle">Most watched today</p>
+            </div>
+            <div className="movie-slider-wrapper">
+              <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
+                <ion-icon name="chevron-back-outline"></ion-icon>
+              </button>
+              <div className="movie-slider top10-slider">
+                {topTen.map((item, idx) => {
+                  const rank = idx + 1;
+                  const itemType = item.media_type === "tv" || (!item.title && item.name) ? "tv" : "movie";
+                  const itemTitle = item.title || item.name || "Untitled";
+                  const releaseDate = item.release_date || item.first_air_date || "";
+                  const year = releaseDate ? releaseDate.substring(0, 4) : "";
+                  const rating = item.vote_average && item.vote_average > 0
+                    ? (Math.round(item.vote_average * 10) / 10).toFixed(1)
+                    : null;
+                  const href = `/details?id=${item.id}&type=${itemType}`;
+
+                  if (rank === 1) {
+                    const spotlightBg = item.backdrop_path
+                      ? `https://image.tmdb.org/t/p/w1280${item.backdrop_path}`
+                      : item.poster_path
+                        ? `https://image.tmdb.org/t/p/w780${item.poster_path}`
+                        : "";
+
+                    return (
+                      <Link
+                        key={`top-${item.id}`}
+                        href={href}
+                        className="top10-card top10-spotlight-card"
+                        onClick={(e) => handleTopCardNavigate(e, href)}
+                      >
+                        <div className="top10-card-frame top10-spotlight-frame">
+                          <div className="card-rank-badge">
+                            <span className="card-rank-top">TOP</span>
+                            <span className="card-rank-num">1</span>
+                          </div>
+                          {spotlightBg && (
+                            <img loading="lazy" src={spotlightBg} alt={itemTitle} className="top10-bg-img" />
+                          )}
+                          <div className="top10-spotlight-scrim" />
+                          <div className="top10-spotlight-overlay">
+                            {topOneLogoPath ? (
+                              <img
+                                src={`https://image.tmdb.org/t/p/w500${topOneLogoPath}`}
+                                alt={itemTitle}
+                                className="top10-logo-img"
+                              />
+                            ) : (
+                              <div className="top10-fallback-title">{itemTitle}</div>
+                            )}
+                            {topOneCast && (
+                              <div className="top10-cast-line">{topOneCast}</div>
+                            )}
+                            {item.overview && (
+                              <p className="top10-overview">{item.overview}</p>
+                            )}
+                            {topOneTrailerKey ? (
+                              <button
+                                type="button"
+                                className="top10-trailer-btn"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  setTrailerOpen(true);
+                                }}
+                              >
+                                <ion-icon name="play-outline"></ion-icon>
+                                See trailer
+                              </button>
+                            ) : (
+                              <span className="top10-trailer-btn">
+                                <ion-icon name="information-circle-outline"></ion-icon>
+                                View details
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="movie-info">
+                          <div className="movie-title">{itemTitle}</div>
+                          <div className="movie-meta">
+                            {rating && (
+                              <span className="meta-rating">
+                                <ion-icon name="star"></ion-icon>{rating}
+                              </span>
+                            )}
+                            {year && <>{rating && <span className="meta-dot"></span>}<span>{year}</span></>}
+                            {(rating || year) && <span className="meta-dot"></span>}
+                            <span className="media-type">{itemType === "movie" ? "Movie" : "TV"}</span>
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  }
+
+                  const posterSrc = item.poster_path
+                    ? `https://image.tmdb.org/t/p/w500${item.poster_path}`
+                    : item.backdrop_path
+                      ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}`
+                      : "";
+
+                  return (
+                    <Link
+                      key={`top-${item.id}`}
+                      href={href}
+                      className="top10-card top10-poster-card"
+                      onClick={(e) => handleTopCardNavigate(e, href)}
+                    >
+                      <div className="top10-card-frame top10-poster-frame">
+                        <div className="card-rank-badge">
+                          <span className="card-rank-top">TOP</span>
+                          <span className="card-rank-num">{rank}</span>
+                        </div>
+                        {posterSrc ? (
+                          <img loading="lazy" src={posterSrc} alt={itemTitle} className="top10-bg-img" />
+                        ) : (
+                          <div className="no-poster">
+                            <ion-icon name="image-outline" style={{ fontSize: "2.2rem", color: "rgba(255,255,255,0.1)" }}></ion-icon>
+                          </div>
+                        )}
+                        <div className="movie-card-gradient" />
+                      </div>
+                      <div className="movie-info">
+                        <div className="movie-title">{itemTitle}</div>
+                        <div className="movie-meta">
+                          {rating && (
+                            <span className="meta-rating">
+                              <ion-icon name="star"></ion-icon>{rating}
+                            </span>
+                          )}
+                          {year && <>{rating && <span className="meta-dot"></span>}<span>{year}</span></>}
+                          {(rating || year) && <span className="meta-dot"></span>}
+                          <span className="media-type">{itemType === "movie" ? "Movie" : "TV"}</span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+              <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
+                <ion-icon name="chevron-forward-outline"></ion-icon>
+              </button>
+            </div>
+          </section>
+        )}
+
         {/* Trending Today */}
-        <div className="section-heading">
-          <h2 className="section-title">
-            Trending Today
-            <Link href="/trending" className="section-arrow-link">See all <ion-icon name="chevron-forward-outline"></ion-icon></Link>
-          </h2>
-          <p className="section-subtitle">Hottest titles right now</p>
-        </div>
-        <div className="movie-slider-wrapper">
-          <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
-            <ion-icon name="chevron-back-outline"></ion-icon>
-          </button>
-          <div className="movie-slider">
-            {trending?.results?.slice(0, 18).map((item) => (
-              <MovieCard key={item.id} item={item} />
-            ))}
+        <section className="reveal-section">
+          <div className="section-heading">
+            <h2 className="section-title">
+              Trending Today
+              <Link href="/trending" className="section-arrow-link">See all <ion-icon name="chevron-forward-outline"></ion-icon></Link>
+            </h2>
+            <p className="section-subtitle">Hottest titles right now</p>
           </div>
-          <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
-            <ion-icon name="chevron-forward-outline"></ion-icon>
-          </button>
-        </div>
+          <div className="movie-slider-wrapper">
+            <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
+              <ion-icon name="chevron-back-outline"></ion-icon>
+            </button>
+            <div className="movie-slider">
+              {trending?.results?.slice(0, 18).map((item) => (
+                <MovieCard key={item.id} item={item} />
+              ))}
+            </div>
+            <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
+              <ion-icon name="chevron-forward-outline"></ion-icon>
+            </button>
+          </div>
+        </section>
 
         {/* Popular Movies */}
-        <div className="section-heading">
-          <h2 className="section-title">
-            Popular Movies
-            <Link href="/movies" className="section-arrow-link">See all <ion-icon name="chevron-forward-outline"></ion-icon></Link>
-          </h2>
-          <p className="section-subtitle">Top-rated films streaming now</p>
-        </div>
-        <div className="movie-slider-wrapper">
-          <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
-            <ion-icon name="chevron-back-outline"></ion-icon>
-          </button>
-          <div className="movie-slider">
-            {popularMovies?.results?.slice(0, 18).map((item) => (
-              <MovieCard key={item.id} item={item} />
-            ))}
+        <section className="reveal-section">
+          <div className="section-heading">
+            <h2 className="section-title">
+              Popular Movies
+              <Link href="/movies" className="section-arrow-link">See all <ion-icon name="chevron-forward-outline"></ion-icon></Link>
+            </h2>
+            <p className="section-subtitle">Top-rated films streaming now</p>
           </div>
-          <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
-            <ion-icon name="chevron-forward-outline"></ion-icon>
-          </button>
-        </div>
+          <div className="movie-slider-wrapper">
+            <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
+              <ion-icon name="chevron-back-outline"></ion-icon>
+            </button>
+            <div className="movie-slider">
+              {popularMovies?.results?.slice(0, 18).map((item) => (
+                <MovieCard key={item.id} item={item} />
+              ))}
+            </div>
+            <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
+              <ion-icon name="chevron-forward-outline"></ion-icon>
+            </button>
+          </div>
+        </section>
 
         {/* Top Rated TV Shows */}
-        <div className="section-heading">
-          <h2 className="section-title">
-            Top Rated TV Shows
-            <Link href="/tv" className="section-arrow-link">See all <ion-icon name="chevron-forward-outline"></ion-icon></Link>
-          </h2>
-          <p className="section-subtitle">Binge-worthy series on demand</p>
-        </div>
-        <div className="movie-slider-wrapper">
-          <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
-            <ion-icon name="chevron-back-outline"></ion-icon>
-          </button>
-          <div className="movie-slider">
-            {topTv?.results?.slice(0, 18).map((item) => (
-              <MovieCard key={item.id} item={item} />
-            ))}
+        <section className="reveal-section">
+          <div className="section-heading">
+            <h2 className="section-title">
+              Top Rated TV Shows
+              <Link href="/tv" className="section-arrow-link">See all <ion-icon name="chevron-forward-outline"></ion-icon></Link>
+            </h2>
+            <p className="section-subtitle">Binge-worthy series on demand</p>
           </div>
-          <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
-            <ion-icon name="chevron-forward-outline"></ion-icon>
-          </button>
-        </div>
+          <div className="movie-slider-wrapper">
+            <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
+              <ion-icon name="chevron-back-outline"></ion-icon>
+            </button>
+            <div className="movie-slider">
+              {topTv?.results?.slice(0, 18).map((item) => (
+                <MovieCard key={item.id} item={item} />
+              ))}
+            </div>
+            <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
+              <ion-icon name="chevron-forward-outline"></ion-icon>
+            </button>
+          </div>
+        </section>
 
         {/* Popular Genres — moved below content rows */}
-        <div className="section-heading">
-          <h2 className="section-title">Browse by Genre</h2>
-          <p className="section-subtitle">Find something in your mood</p>
-        </div>
-        <div style={{ display: "flex", gap: "12px", overflowX: "auto", padding: "4px 4px 20px", scrollbarWidth: "none", msOverflowStyle: "none" }}>
-          <Link href="/movies?genre=28" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(229, 9, 20, 0.12) 0%, rgba(229, 9, 20, 0.02) 100%)", borderColor: "rgba(229, 9, 20, 0.18)" }}>
-            <ion-icon name="flame-outline" style={{ fontSize: "1.4rem", color: "#e50914", marginRight: "8px" }}></ion-icon>
-            <span>Action</span>
-          </Link>
-          <Link href="/movies?genre=35" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(245, 197, 24, 0.12) 0%, rgba(245, 197, 24, 0.02) 100%)", borderColor: "rgba(245, 197, 24, 0.18)" }}>
-            <ion-icon name="happy-outline" style={{ fontSize: "1.4rem", color: "#f5c518", marginRight: "8px" }}></ion-icon>
-            <span>Comedy</span>
-          </Link>
-          <Link href="/movies?genre=878" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(26, 115, 232, 0.12) 0%, rgba(26, 115, 232, 0.02) 100%)", borderColor: "rgba(26, 115, 232, 0.18)" }}>
-            <ion-icon name="planet-outline" style={{ fontSize: "1.4rem", color: "#1a73e8", marginRight: "8px" }}></ion-icon>
-            <span>Sci-Fi</span>
-          </Link>
-          <Link href="/movies?genre=18" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(168, 85, 247, 0.12) 0%, rgba(168, 85, 247, 0.02) 100%)", borderColor: "rgba(168, 85, 247, 0.18)" }}>
-            <ion-icon name="sad-outline" style={{ fontSize: "1.4rem", color: "#a855f7", marginRight: "8px" }}></ion-icon>
-            <span>Drama</span>
-          </Link>
-          <Link href="/movies?genre=53" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(236, 72, 153, 0.12) 0%, rgba(236, 72, 153, 0.02) 100%)", borderColor: "rgba(236, 72, 153, 0.18)" }}>
-            <ion-icon name="skull-outline" style={{ fontSize: "1.4rem", color: "#ec4899", marginRight: "8px" }}></ion-icon>
-            <span>Thriller</span>
-          </Link>
-          <Link href="/movies?genre=27" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(239, 68, 68, 0.02) 100%)", borderColor: "rgba(239, 68, 68, 0.18)" }}>
-            <ion-icon name="thunderstorm-outline" style={{ fontSize: "1.4rem", color: "#ef4444", marginRight: "8px" }}></ion-icon>
-            <span>Horror</span>
-          </Link>
-          <Link href="/movies?genre=10749" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(244, 63, 94, 0.12) 0%, rgba(244, 63, 94, 0.02) 100%)", borderColor: "rgba(244, 63, 94, 0.18)" }}>
-            <ion-icon name="heart-outline" style={{ fontSize: "1.4rem", color: "#f43f5e", marginRight: "8px" }}></ion-icon>
-            <span>Romance</span>
-          </Link>
-          <Link href="/movies?genre=16" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(16, 185, 129, 0.02) 100%)", borderColor: "rgba(16, 185, 129, 0.18)" }}>
-            <ion-icon name="color-palette-outline" style={{ fontSize: "1.4rem", color: "#10b981", marginRight: "8px" }}></ion-icon>
-            <span>Animation</span>
-          </Link>
-        </div>
+        <section className="reveal-section">
+          <div className="section-heading">
+            <h2 className="section-title">Browse by Genre</h2>
+            <p className="section-subtitle">Find something in your mood</p>
+          </div>
+          <div className="genre-row" style={{ display: "flex", gap: "12px", overflowX: "auto", padding: "4px 4px 20px", scrollbarWidth: "none", msOverflowStyle: "none" }}>
+            <Link href="/movies?genre=28" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(229, 9, 20, 0.12) 0%, rgba(229, 9, 20, 0.02) 100%)", borderColor: "rgba(229, 9, 20, 0.18)" }}>
+              <ion-icon name="flame-outline" style={{ fontSize: "1.4rem", color: "#e50914", marginRight: "8px" }}></ion-icon>
+              <span>Action</span>
+            </Link>
+            <Link href="/movies?genre=35" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(245, 197, 24, 0.12) 0%, rgba(245, 197, 24, 0.02) 100%)", borderColor: "rgba(245, 197, 24, 0.18)" }}>
+              <ion-icon name="happy-outline" style={{ fontSize: "1.4rem", color: "#f5c518", marginRight: "8px" }}></ion-icon>
+              <span>Comedy</span>
+            </Link>
+            <Link href="/movies?genre=878" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(26, 115, 232, 0.12) 0%, rgba(26, 115, 232, 0.02) 100%)", borderColor: "rgba(26, 115, 232, 0.18)" }}>
+              <ion-icon name="planet-outline" style={{ fontSize: "1.4rem", color: "#1a73e8", marginRight: "8px" }}></ion-icon>
+              <span>Sci-Fi</span>
+            </Link>
+            <Link href="/movies?genre=18" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(168, 85, 247, 0.12) 0%, rgba(168, 85, 247, 0.02) 100%)", borderColor: "rgba(168, 85, 247, 0.18)" }}>
+              <ion-icon name="sad-outline" style={{ fontSize: "1.4rem", color: "#a855f7", marginRight: "8px" }}></ion-icon>
+              <span>Drama</span>
+            </Link>
+            <Link href="/movies?genre=53" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(236, 72, 153, 0.12) 0%, rgba(236, 72, 153, 0.02) 100%)", borderColor: "rgba(236, 72, 153, 0.18)" }}>
+              <ion-icon name="skull-outline" style={{ fontSize: "1.4rem", color: "#ec4899", marginRight: "8px" }}></ion-icon>
+              <span>Thriller</span>
+            </Link>
+            <Link href="/movies?genre=27" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(239, 68, 68, 0.02) 100%)", borderColor: "rgba(239, 68, 68, 0.18)" }}>
+              <ion-icon name="thunderstorm-outline" style={{ fontSize: "1.4rem", color: "#ef4444", marginRight: "8px" }}></ion-icon>
+              <span>Horror</span>
+            </Link>
+            <Link href="/movies?genre=10749" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(244, 63, 94, 0.12) 0%, rgba(244, 63, 94, 0.02) 100%)", borderColor: "rgba(244, 63, 94, 0.18)" }}>
+              <ion-icon name="heart-outline" style={{ fontSize: "1.4rem", color: "#f43f5e", marginRight: "8px" }}></ion-icon>
+              <span>Romance</span>
+            </Link>
+            <Link href="/movies?genre=16" className="genre-card" style={{ background: "linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(16, 185, 129, 0.02) 100%)", borderColor: "rgba(16, 185, 129, 0.18)" }}>
+              <ion-icon name="color-palette-outline" style={{ fontSize: "1.4rem", color: "#10b981", marginRight: "8px" }}></ion-icon>
+              <span>Animation</span>
+            </Link>
+          </div>
+        </section>
       </div>
+
+      {/* Trailer Modal for TOP 1 */}
+      {trailerOpen && topOneTrailerKey && (
+        <div
+          className="trailer-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setTrailerOpen(false);
+          }}
+        >
+          <div className="trailer-modal-box">
+            <div className="trailer-modal-header">
+              <span className="trailer-modal-title">
+                {topTen[0]?.title || topTen[0]?.name} — Official Trailer
+              </span>
+              <button
+                type="button"
+                className="trailer-modal-close"
+                onClick={() => setTrailerOpen(false)}
+                aria-label="Close trailer"
+              >
+                <ion-icon name="close-outline"></ion-icon>
+              </button>
+            </div>
+            <div className="trailer-modal-player">
+              <iframe
+                src={`https://www.youtube.com/embed/${topOneTrailerKey}?autoplay=1&rel=0`}
+                title="Official Trailer"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Roulette Result Modal Overlay */}
       {rouletteActive && (

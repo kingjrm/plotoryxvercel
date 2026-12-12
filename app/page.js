@@ -12,11 +12,26 @@ export default async function HomePage() {
     fetchFromTMDB("/tv/top_rated"),
   ]);
 
+  // Fetch extra metadata (cast, logo, trailer) for the #1 trending item of the day
+  let topOneDetails = null;
+  const topOne = trending?.results?.[0];
+  if (topOne?.id) {
+    const topType =
+      topOne.media_type === "tv" || (!topOne.title && topOne.name)
+        ? "tv"
+        : "movie";
+    topOneDetails = await fetchFromTMDB(`/${topType}/${topOne.id}`, {
+      append_to_response: "credits,videos,images",
+      include_image_language: "en,null",
+    }).catch(() => null);
+  }
+
   return (
     <HomePageClient
       trending={trending}
       popularMovies={popularMovies}
       topTv={topTv}
+      topOneDetails={topOneDetails}
     />
   );
 }
