@@ -622,11 +622,10 @@ export default function DetailsClient({ details, id, type }) {
                         : person.jobs?.join(", ") || person.job;
 
                     return (
-                      <button
+                      <Link
                         key={`${peopleTab}-${person.id}-${idx}`}
-                        type="button"
+                        href={`/person?id=${person.id}`}
                         className="details-cast-card"
-                        onClick={() => openPersonModal(person.id)}
                       >
                         {img ? (
                           <img
@@ -644,7 +643,7 @@ export default function DetailsClient({ details, id, type }) {
                           <div className="details-cast-name">{person.name}</div>
                           <div className="details-cast-char">{subtitle}</div>
                         </div>
-                      </button>
+                      </Link>
                     );
                   }
                 )}

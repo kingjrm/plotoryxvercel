@@ -5970,3 +5970,59 @@ button.details-cast-card {
     font-family: inherit;
     color: inherit;
 }
+
+
+/* =========================================================
+   PORTRAIT POSTER MOVIE CARDS (TITLE ARTWORK + CLEAN INFO)
+========================================================= */
+.movie-grid {
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 22px 16px;
+}
+.movie-card {
+    min-width: 0;
+}
+.movie-card-image {
+    aspect-ratio: 2 / 3;
+}
+.movie-slider .movie-card {
+    flex: 0 0 170px;
+}
+.movie-slider .movie-card .movie-card-image {
+    aspect-ratio: 2 / 3;
+    width: 100%;
+}
+.movie-card-inimage-title {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 3;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+@media (max-width: 768px) {
+    .movie-slider .movie-card {
+        flex: 0 0 135px;
+    }
+}
+@media (max-width: 576px) {
+    .movie-grid {
+        grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+        gap: 16px 12px;
+    }
+}
+@media (max-width: 480px) {
+    .movie-slider .movie-card {
+        flex: 0 0 116px;
+    }
+}

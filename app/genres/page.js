@@ -237,10 +237,10 @@ function QuizSection() {
             <>
               <div className="picks-grid">
                 {displayPicks.map(movie => {
-                  const img  = movie.backdrop_path
-                    ? `https://image.tmdb.org/t/p/w500${movie.backdrop_path}`
-                    : movie.poster_path
-                      ? `https://image.tmdb.org/t/p/w342${movie.poster_path}`
+                  const img  = movie.poster_path
+                    ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+                    : movie.backdrop_path
+                      ? `https://image.tmdb.org/t/p/w500${movie.backdrop_path}`
                       : null;
                   const year = (movie.release_date || "").slice(0, 4);
                   const rating = movie.vote_average ? Math.round(movie.vote_average * 10) / 10 : null;
@@ -856,7 +856,7 @@ export default function GenresPage() {
           border-color: rgba(255,255,255,0.12);
         }
         .pick-thumb {
-          aspect-ratio: 16/9;
+          aspect-ratio: 2/3;
           overflow: hidden;
           background: #1a1a1a;
           position: relative;

@@ -982,7 +982,7 @@ export default function CatalogClient({
         }
         .catalog-skeleton-thumb {
           width: 100%;
-          aspect-ratio: 16 / 9;
+          aspect-ratio: 2 / 3;
           border-radius: 10px;
           background: linear-gradient(
             90deg,
