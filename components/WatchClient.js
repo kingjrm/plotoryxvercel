@@ -19,8 +19,10 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
   const [theaterMode, setTheaterMode] = useState(false);
   const [inWatchlist, setInWatchlist] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
   const playerWrapperRef = useRef(null);
   const userSelectedServerRef = useRef(false);
+  const seasonDropdownRef = useRef(null);
 
   const title = details.title || details.name || "Unknown";
   const backdropPath = details.backdrop_path
@@ -89,6 +91,26 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!seasonMenuOpen) return;
+    const handleClickOutside = (e) => {
+      if (seasonDropdownRef.current && !seasonDropdownRef.current.contains(e.target)) {
+        setSeasonMenuOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setSeasonMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEsc);
+    const activeOpt = seasonDropdownRef.current?.querySelector(".wp-season-option.active");
+    if (activeOpt) activeOpt.scrollIntoView({ block: "nearest" });
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [seasonMenuOpen]);
 
   useEffect(() => {
     const item = {
@@ -380,22 +402,48 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
                 </div>
 
                 {seasons.length > 0 && (
-                  <div className="wp-season-select-pill">
-                    <select
+                  <div className="wp-season-dropdown" ref={seasonDropdownRef}>
+                    <button
+                      type="button"
+                      className={`wp-season-trigger ${seasonMenuOpen ? "open" : ""}`}
+                      onClick={() => setSeasonMenuOpen((o) => !o)}
+                      aria-haspopup="listbox"
+                      aria-expanded={seasonMenuOpen}
                       aria-label="Select season"
-                      value={currentSeason}
-                      onChange={(e) => {
-                        setCurrentSeason(Number(e.target.value));
-                        setCurrentEpisode(1);
-                      }}
                     >
-                      {seasons.map((s) => (
-                        <option key={s.season_number} value={s.season_number}>
-                          Season {s.season_number}
-                        </option>
-                      ))}
-                    </select>
-                    <ion-icon name="chevron-down-outline"></ion-icon>
+                      <span>Season {currentSeason}</span>
+                      <ion-icon name="chevron-down-outline"></ion-icon>
+                    </button>
+
+                    {seasonMenuOpen && (
+                      <div className="wp-season-menu" role="listbox" aria-label="Seasons">
+                        {seasons.map((s) => {
+                          const isSelected = s.season_number === currentSeason;
+                          return (
+                            <button
+                              key={s.season_number}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              className={`wp-season-option ${isSelected ? "active" : ""}`}
+                              onClick={() => {
+                                setCurrentSeason(s.season_number);
+                                setCurrentEpisode(1);
+                                setSeasonMenuOpen(false);
+                              }}
+                            >
+                              <span className="wp-season-opt-left">
+                                {isSelected && <span className="wp-season-opt-dot" />}
+                                <span>Season {s.season_number}</span>
+                              </span>
+                              <span className="wp-season-opt-eps">
+                                {s.episode_count} eps
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -525,7 +573,7 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
         )}
       </div>
 
-      <style jsx>{`
+      <style jsx global>{`
         .wp-page {
           position: relative;
           min-height: 100vh;
@@ -595,6 +643,7 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
+          cursor: pointer;
           transition: background 0.16s ease, border-color 0.16s ease;
         }
         .wp-circle-btn:hover {
@@ -651,10 +700,12 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           align-items: center;
           gap: 8px;
           flex-wrap: wrap;
+          flex-shrink: 0;
         }
         .wp-action-pill {
           display: inline-flex;
           align-items: center;
+          justify-content: center;
           gap: 6px;
           height: 36px;
           padding: 0 14px;
@@ -662,18 +713,24 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           background: rgba(255, 255, 255, 0.06);
           border: 1px solid rgba(255, 255, 255, 0.1);
           backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
           color: rgba(255, 255, 255, 0.85);
+          font-family: inherit;
           font-size: 0.78rem;
           font-weight: 600;
+          line-height: 1;
+          white-space: nowrap;
           text-decoration: none;
+          cursor: pointer;
           transition: all 0.16s ease;
         }
         .wp-action-pill.icon-only {
-          padding: 0 11px;
+          width: 36px;
+          padding: 0;
         }
         .wp-action-pill:hover:not(:disabled) {
           background: rgba(255, 255, 255, 0.13);
-          border-color: rgba(255, 255, 255, 0.2);
+          border-color: rgba(255, 255, 255, 0.22);
           color: #ffffff;
         }
         .wp-action-pill.active {
@@ -735,9 +792,9 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           align-items: center;
           justify-content: space-between;
           flex-wrap: wrap;
-          gap: 12px;
-          padding: 10px 14px;
-          border-radius: 16px;
+          gap: 10px;
+          padding: 9px 12px;
+          border-radius: 14px;
           background: rgba(255, 255, 255, 0.04);
           border: 1px solid rgba(255, 255, 255, 0.08);
           backdrop-filter: blur(14px);
@@ -746,13 +803,13 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
         .wp-server-group {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
           flex-wrap: wrap;
           min-width: 0;
           flex: 1;
         }
         .wp-server-label {
-          font-size: 0.7rem;
+          font-size: 0.66rem;
           font-weight: 700;
           text-transform: uppercase;
           letter-spacing: 0.08em;
@@ -762,21 +819,23 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
         .wp-server-pills {
           display: flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           flex-wrap: wrap;
         }
         .wp-server-chip {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          padding: 6px 12px;
+          gap: 5px;
+          padding: 5px 10px;
           border-radius: 99px;
           border: 1px solid rgba(255, 255, 255, 0.09);
           background: rgba(255, 255, 255, 0.04);
-          color: rgba(255, 255, 255, 0.65);
-          font-size: 0.76rem;
+          color: rgba(255, 255, 255, 0.68);
+          font-family: inherit;
+          font-size: 0.72rem;
           font-weight: 600;
           white-space: nowrap;
+          cursor: pointer;
           transition: all 0.16s ease;
         }
         .wp-server-chip:hover {
@@ -788,21 +847,21 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           border-color: rgba(229, 9, 20, 0.55);
           color: #ffffff;
         }
-        .sdot {
+        .wp-page .sdot {
           width: 6px;
           height: 6px;
           border-radius: 50%;
           background: #888;
           flex-shrink: 0;
         }
-        .sdot.online {
+        .wp-page .sdot.online {
           background: #2ec4b6;
           box-shadow: 0 0 6px rgba(46, 196, 182, 0.65);
         }
-        .sdot.offline {
+        .wp-page .sdot.offline {
           background: #e50914;
         }
-        .sdot.testing {
+        .wp-page .sdot.testing {
           background: #f5c518;
           animation: wpBlink 1s infinite alternate;
         }
@@ -815,18 +874,22 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           align-items: center;
           gap: 6px;
           flex-shrink: 0;
+          margin-left: auto;
         }
         .wp-mini-btn {
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          padding: 6px 11px;
+          padding: 5px 10px;
           border-radius: 99px;
           background: rgba(255, 255, 255, 0.05);
           border: 1px solid rgba(255, 255, 255, 0.09);
-          color: rgba(255, 255, 255, 0.72);
-          font-size: 0.74rem;
+          color: rgba(255, 255, 255, 0.74);
+          font-family: inherit;
+          font-size: 0.72rem;
           font-weight: 600;
+          white-space: nowrap;
+          cursor: pointer;
           transition: all 0.16s ease;
         }
         .wp-mini-btn:hover {
@@ -841,6 +904,7 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
 
         /* TV Episodes Sidebar */
         .wp-ep-sidebar {
+          position: relative;
           display: flex;
           flex-direction: column;
           border-radius: 16px;
@@ -848,10 +912,17 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           border: 1px solid rgba(255, 255, 255, 0.08);
           backdrop-filter: blur(18px);
           -webkit-backdrop-filter: blur(18px);
-          overflow: hidden;
-          max-height: 590px;
+          overflow: visible;
+        }
+        @media (min-width: 1081px) {
+          .wp-ep-sidebar {
+            height: 0;
+            min-height: 100%;
+          }
         }
         .wp-ep-sidebar-head {
+          position: relative;
+          z-index: 20;
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -870,46 +941,130 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           color: rgba(255, 255, 255, 0.45);
           margin-top: 1px;
         }
-        .wp-season-select-pill {
+
+        /* Custom Frosted Season Dropdown */
+        .wp-season-dropdown {
           position: relative;
+          flex-shrink: 0;
+        }
+        .wp-season-trigger {
           display: inline-flex;
           align-items: center;
+          gap: 8px;
           height: 34px;
-          padding: 0 12px;
+          padding: 0 12px 0 13px;
           border-radius: 99px;
           background: rgba(255, 255, 255, 0.07);
           border: 1px solid rgba(255, 255, 255, 0.12);
-        }
-        .wp-season-select-pill select {
-          appearance: none;
-          -webkit-appearance: none;
-          background: transparent;
-          border: none;
-          outline: none;
           color: #ffffff;
           font-family: inherit;
           font-size: 0.78rem;
           font-weight: 600;
-          padding-right: 16px;
           cursor: pointer;
+          transition: background 0.16s ease, border-color 0.16s ease;
         }
-        .wp-season-select-pill select option {
-          background: #121215;
-          color: #ffffff;
+        .wp-season-trigger:hover,
+        .wp-season-trigger.open {
+          background: rgba(255, 255, 255, 0.13);
+          border-color: rgba(255, 255, 255, 0.24);
         }
-        .wp-season-select-pill ion-icon {
-          position: absolute;
-          right: 10px;
+        .wp-season-trigger ion-icon {
           font-size: 0.78rem;
-          color: rgba(255, 255, 255, 0.6);
-          pointer-events: none;
+          color: rgba(255, 255, 255, 0.65);
+          transition: transform 0.18s ease;
         }
-        .wp-ep-list {
-          flex: 1;
+        .wp-season-trigger.open ion-icon {
+          transform: rotate(180deg);
+        }
+        .wp-season-menu {
+          position: absolute;
+          top: calc(100% + 8px);
+          right: 0;
+          min-width: 196px;
+          max-height: 290px;
           overflow-y: auto;
-          padding: 8px;
+          padding: 6px;
+          border-radius: 14px;
+          background: rgba(16, 16, 20, 0.96);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          backdrop-filter: blur(22px);
+          -webkit-backdrop-filter: blur(22px);
+          box-shadow: 0 22px 50px rgba(0, 0, 0, 0.78);
           display: flex;
           flex-direction: column;
+          gap: 2px;
+          z-index: 50;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+        }
+        .wp-season-menu::-webkit-scrollbar {
+          width: 4px;
+        }
+        .wp-season-menu::-webkit-scrollbar-thumb {
+          background: rgba(255, 255, 255, 0.16);
+          border-radius: 99px;
+        }
+        .wp-season-option {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          width: 100%;
+          padding: 8px 10px;
+          border-radius: 9px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: rgba(255, 255, 255, 0.78);
+          font-family: inherit;
+          font-size: 0.78rem;
+          font-weight: 500;
+          text-align: left;
+          cursor: pointer;
+          transition: background 0.14s ease, color 0.14s ease;
+        }
+        .wp-season-option:hover {
+          background: rgba(255, 255, 255, 0.08);
+          color: #ffffff;
+        }
+        .wp-season-option.active {
+          background: rgba(229, 9, 20, 0.16);
+          border-color: rgba(229, 9, 20, 0.35);
+          color: #ffffff;
+          font-weight: 700;
+        }
+        .wp-season-opt-left {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+        }
+        .wp-season-opt-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #e50914;
+          flex-shrink: 0;
+        }
+        .wp-season-opt-eps {
+          font-size: 0.7rem;
+          color: rgba(255, 255, 255, 0.42);
+          font-weight: 500;
+        }
+        .wp-season-option.active .wp-season-opt-eps {
+          color: rgba(255, 255, 255, 0.68);
+        }
+
+        .wp-ep-list {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          padding: 8px;
+          border-radius: 0 0 16px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+        }
           gap: 4px;
           scrollbar-width: thin;
           scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
@@ -1040,6 +1195,7 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           font-size: 0.74rem;
           font-weight: 600;
           color: rgba(255, 255, 255, 0.8);
+          text-decoration: none;
           transition: background 0.15s ease, color 0.15s ease;
         }
         .wp-info-genre-pill:hover {
@@ -1063,7 +1219,7 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           .wp-player-wrap {
             border-radius: 12px;
           }
-          .hide-sm {
+          .wp-page .hide-sm {
             display: none;
           }
           .wp-action-pill {
