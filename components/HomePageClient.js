@@ -892,30 +892,72 @@ export default function HomePageClient({
 
       {/* Shuffle Popup Panel */}
       {shuffleOpen && (
-        <div className="shuffle-popup">
+        <div className="shuffle-popup" role="dialog" aria-label="Surprise Me Picker">
+          <div className="shuffle-popup-glow" aria-hidden="true" />
           <div className="shuffle-popup-header">
             <div>
-              <div className="shuffle-popup-title">Plotoryx Shuffle</div>
-              <div className="shuffle-popup-sub">Pick your vibe, we'll find the title</div>
+              <div className="shuffle-popup-title">Surprise Me</div>
+              <div className="shuffle-popup-sub">Set your mood and roll a random pick</div>
             </div>
+            <button
+              type="button"
+              className="shuffle-popup-close"
+              onClick={() => setShuffleOpen(false)}
+              aria-label="Close Surprise Me"
+            >
+              <ion-icon name="close-outline"></ion-icon>
+            </button>
           </div>
 
           {/* Type */}
           <div className="shuffle-popup-section">
-            <div className="shuffle-popup-label">Type</div>
-            <div className="filter-chip-row">
-              {[{ v: "movie", l: "🎬 Movies" }, { v: "tv", l: "📺 TV Shows" }].map(({ v, l }) => (
-                <span key={v} className={`filter-chip ${rouletteType === v ? "selected" : ""}`} onClick={() => setRouletteType(v)}>{l}</span>
+            <div className="shuffle-popup-label">Format</div>
+            <div className="shuffle-segmented">
+              {[
+                { v: "movie", l: "Movies", icon: "film-outline" },
+                { v: "tv",    l: "TV Shows", icon: "tv-outline" },
+              ].map(({ v, l, icon }) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={`shuffle-seg-btn ${rouletteType === v ? "selected" : ""}`}
+                  onClick={() => setRouletteType(v)}
+                >
+                  <ion-icon name={icon}></ion-icon>
+                  <span>{l}</span>
+                </button>
               ))}
             </div>
           </div>
 
           {/* Genres */}
           <div className="shuffle-popup-section">
-            <div className="shuffle-popup-label">Genres <span style={{ opacity: 0.45, fontSize: "0.7rem" }}>pick multiple</span></div>
+            <div className="shuffle-popup-label-row">
+              <span className="shuffle-popup-label" style={{ marginBottom: 0 }}>
+                Genres
+              </span>
+              {rouletteGenres.length > 0 ? (
+                <button
+                  type="button"
+                  className="shuffle-reset-mini"
+                  onClick={() => setRouletteGenres([])}
+                >
+                  Clear ({rouletteGenres.length})
+                </button>
+              ) : (
+                <span className="shuffle-hint-mini">Pick any</span>
+              )}
+            </div>
             <div className="shuffle-genre-grid">
               {ALL_GENRES.map(({ id, label }) => (
-                <span key={id} className={`genre-chip ${rouletteGenres.includes(id) ? "selected" : ""}`} onClick={() => toggleGenreChip(id)}>{label}</span>
+                <button
+                  key={id}
+                  type="button"
+                  className={`genre-chip ${rouletteGenres.includes(id) ? "selected" : ""}`}
+                  onClick={() => toggleGenreChip(id)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
           </div>
@@ -924,8 +966,21 @@ export default function HomePageClient({
           <div className="shuffle-popup-section">
             <div className="shuffle-popup-label">Min Rating</div>
             <div className="filter-chip-row">
-              {[{ v: "", l: "Any" }, { v: "6", l: "6+ ⭐" }, { v: "7", l: "7+ ⭐" }, { v: "8", l: "8+ ⭐" }].map(({ v, l }) => (
-                <span key={v} className={`filter-chip ${rouletteRating === v ? "selected" : ""}`} onClick={() => setRouletteRating(v)}>{l}</span>
+              {[
+                { v: "",  l: "Any" },
+                { v: "6", l: "6+" },
+                { v: "7", l: "7+" },
+                { v: "8", l: "8+" },
+              ].map(({ v, l }) => (
+                <button
+                  key={v || "any"}
+                  type="button"
+                  className={`filter-chip ${rouletteRating === v ? "selected" : ""}`}
+                  onClick={() => setRouletteRating(v)}
+                >
+                  {v && <ion-icon name="star"></ion-icon>}
+                  <span>{l}</span>
+                </button>
               ))}
             </div>
           </div>
@@ -935,22 +990,34 @@ export default function HomePageClient({
             <div className="shuffle-popup-label">Language</div>
             <div className="filter-chip-row">
               {[
-                { v: "", l: "Any" }, { v: "en", l: "🇺🇸 EN" }, { v: "ko", l: "🇰🇷 KR" },
-                { v: "ja", l: "🇯🇵 JP" }, { v: "es", l: "🇪🇸 ES" }, { v: "fr", l: "🇫🇷 FR" },
+                { v: "",   l: "Any" },
+                { v: "en", l: "English" },
+                { v: "ko", l: "Korean" },
+                { v: "ja", l: "Japanese" },
+                { v: "es", l: "Spanish" },
+                { v: "fr", l: "French" },
               ].map(({ v, l }) => (
-                <span key={v} className={`filter-chip ${rouletteLang === v ? "selected" : ""}`} onClick={() => setRouletteLang(v)}>{l}</span>
+                <button
+                  key={v || "any"}
+                  type="button"
+                  className={`filter-chip ${rouletteLang === v ? "selected" : ""}`}
+                  onClick={() => setRouletteLang(v)}
+                >
+                  {l}
+                </button>
               ))}
             </div>
           </div>
 
           <button
+            type="button"
             className="shuffle-popup-go"
             onClick={() => { setShuffleOpen(false); triggerRoulette(); }}
             disabled={shuffleLoading}
           >
             {shuffleLoading
               ? <><ion-icon name="sync-outline" className="spin"></ion-icon> Shuffling...</>
-              : <><ion-icon name="shuffle-outline"></ion-icon> Surprise Me</>}
+              : <><ion-icon name="shuffle-outline"></ion-icon> Find Something to Watch</>}
           </button>
         </div>
       )}

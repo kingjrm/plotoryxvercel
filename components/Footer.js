@@ -194,17 +194,17 @@ export default function Footer() {
                 <li><Link href="/favorites">Watchlist</Link></li>
                 <li><a href="#">FAQ</a></li>
                 <li>
-                  <button className="policy-link-btn" onClick={() => openPolicy("dmca")}>
+                  <button type="button" className="policy-link-btn" onClick={() => openPolicy("dmca")}>
                     DMCA Policy
                   </button>
                 </li>
                 <li>
-                  <button className="policy-link-btn" onClick={() => openPolicy("terms")}>
+                  <button type="button" className="policy-link-btn" onClick={() => openPolicy("terms")}>
                     Terms of Service
                   </button>
                 </li>
                 <li>
-                  <button className="policy-link-btn" onClick={() => openPolicy("privacy")}>
+                  <button type="button" className="policy-link-btn" onClick={() => openPolicy("privacy")}>
                     Privacy Policy
                   </button>
                 </li>

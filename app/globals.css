@@ -6026,3 +6026,179 @@ button.details-cast-card {
         flex: 0 0 116px;
     }
 }
+
+
+/* =========================================================
+   FOOTER POLICY BUTTON FIX & UPGRADED SURPRISE ME POPUP
+========================================================= */
+.footer-links .policy-link-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    display: inline-block;
+    transition: all var(--transition-fast);
+    box-shadow: none !important;
+    outline: none;
+}
+.footer-links .policy-link-btn:hover {
+    color: #ffffff;
+    transform: translateX(4px);
+}
+
+/* Surprise Me Popup Glass Upgrade */
+.shuffle-popup {
+    width: 365px;
+    background: rgba(13, 13, 16, 0.94);
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow:
+        0 26px 75px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow-x: hidden;
+}
+.shuffle-popup-glow {
+    position: absolute;
+    top: -60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 280px;
+    height: 120px;
+    background: radial-gradient(
+        ellipse at center,
+        rgba(229, 9, 20, 0.22) 0%,
+        transparent 70%
+    );
+    pointer-events: none;
+}
+.shuffle-popup-header {
+    position: relative;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+}
+.shuffle-popup-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.shuffle-popup-close:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+.shuffle-segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.shuffle-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 99px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.56);
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: all 0.16s ease;
+}
+.shuffle-seg-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.07);
+}
+.shuffle-seg-btn.selected {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.shuffle-popup-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+}
+.shuffle-reset-mini {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #ff6b73;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.shuffle-reset-mini:hover {
+    color: #ffffff;
+}
+.shuffle-hint-mini {
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.38);
+}
+.shuffle-genre-grid {
+    gap: 6px;
+}
+.genre-chip {
+    padding: 5px 11px;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.genre-chip.selected {
+    background: rgba(229, 9, 20, 0.2);
+    border-color: rgba(229, 9, 20, 0.58);
+    color: #ffffff;
+    box-shadow: none;
+}
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.62);
+}
+.filter-chip ion-icon {
+    color: #ffb12a;
+    font-size: 0.75rem;
+}
+.filter-chip.selected {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+.shuffle-popup-go {
+    border-radius: 99px;
+    padding: 11px 16px;
+    font-size: 0.86rem;
+    margin-top: 8px;
+    box-shadow: 0 8px 24px rgba(229, 9, 20, 0.32);
+}

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
  * Bump this version string whenever new updates are shipped so returning
  * visitors see the popup once for the new release.
  */
-const UPDATE_VERSION = "2026-12-12-v1";
+const UPDATE_VERSION = "2026-12-12-v2";
 const STORAGE_KEY = "plotoryx_updates_seen";
 
 const UPDATES = [
@@ -18,35 +18,36 @@ const UPDATES = [
     badge: "Fixed",
     title: "Streaming Servers Upgraded",
     description:
-      "VidLink.pro is now the main default server, broken servers were turned off, and 5 working backups (VidFast, VidRock, VidNest, EmbedMaster, VidSrc.su) were added.",
+      "VidLink.pro is now first by default, broken servers were disabled, and 5 working backup servers (VidFast, VidRock, VidNest, EmbedMaster, VidSrc.su) were added.",
     featured: true,
   },
   {
-    icon: "shuffle-outline",
+    icon: "film-outline",
     accent: "#2ec4b6",
     accentBg: "rgba(46, 196, 182, 0.12)",
     accentBorder: "rgba(46, 196, 182, 0.25)",
-    title: "Interactive Genre Picker",
+    badge: "New",
+    title: "Redesigned Movies, Shows & Trending",
     description:
-      "Not sure what to watch? Answer 3 quick mood questions in Genres or hit Pick for me to get a random genre and matching movies.",
+      "Enjoy spotlight banners with official movie title logos, quick category & rating filters, and poster cards showing titles at a glance.",
   },
   {
-    icon: "grid-outline",
+    icon: "people-outline",
     accent: "#f5c518",
     accentBg: "rgba(245, 197, 24, 0.12)",
     accentBorder: "rgba(245, 197, 24, 0.25)",
-    title: "Bigger, Cleaner Movie Cards",
+    title: "Richer Details, Cast Pages & Coming Soon",
     description:
-      "Poster cards across Movies, TV Shows, Trending, and Watchlist now have better spacing, sharper titles, and smoother hover motion.",
+      "Movie pages now include Trailers & Extras, Cast & Crew profiles with full filmographies, Photos (Stills & Posters), More Like This, and Coming Soon tags.",
   },
   {
-    icon: "share-social-outline",
+    icon: "sparkles-outline",
     accent: "#3b82f6",
     accentBg: "rgba(59, 130, 246, 0.12)",
     accentBorder: "rgba(59, 130, 246, 0.25)",
-    title: "Instant Policy Popups & Link Previews",
+    title: "TOP 10 Daily Row & Smarter Search",
     description:
-      "DMCA, Terms, and Privacy now open in a clean footer popup, and links you share in chat show movie titles and posters.",
+      "Check out the daily TOP 10 on Home, smoother scroll animations, instant footer policy popups, and a redesigned search bar with popular picks.",
   },
 ];
 
