@@ -139,3 +139,19 @@ export function formatShortDate(dateStr) {
     timeZone: "UTC",
   });
 }
+
+/**
+ * Returns true if TMDB movie or TV details represent Japanese anime.
+ */
+export function isAnimeContent(details) {
+  if (!details) return false;
+  const isJa = details.original_language === "ja";
+  const hasAnimation = Array.isArray(details.genres)
+    ? details.genres.some((g) => g.id === 16)
+    : Array.isArray(details.genre_ids)
+      ? details.genre_ids.includes(16)
+      : false;
+  const isJpCountry =
+    Array.isArray(details.origin_country) && details.origin_country.includes("JP");
+  return isJa && (hasAnimation || isJpCountry);
+}

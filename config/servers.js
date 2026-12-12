@@ -10,10 +10,15 @@ export const SERVERS = [
     name: "VidLink.pro",
     baseUrl: "https://vidlink.pro",
     enabled: true,
+    supportsAnimeAudio: true,
     movieUrl: (id) =>
       `https://vidlink.pro/movie/${id}?primaryColor=e50914&autoplay=true`,
     tvUrl: (id, season, episode) =>
       `https://vidlink.pro/tv/${id}/${season}/${episode}?primaryColor=e50914&autoplay=true`,
+    animeUrl: ({ malId, episode, audio }) =>
+      malId
+        ? `https://vidlink.pro/anime/${malId}/${episode}/${audio}?primaryColor=e50914&autoplay=true&fallback=true`
+        : null,
   },
   {
     id: 2,
@@ -40,9 +45,14 @@ export const SERVERS = [
     name: "VidNest",
     baseUrl: "https://vidnest.fun",
     enabled: true,
+    supportsAnimeAudio: true,
     movieUrl: (id) => `https://vidnest.fun/movie/${id}`,
     tvUrl: (id, season, episode) =>
       `https://vidnest.fun/tv/${id}/${season}/${episode}`,
+    animeUrl: ({ anilistId, episode, audio }) =>
+      anilistId
+        ? `https://vidnest.fun/anime/${anilistId}/${episode}/${audio}`
+        : null,
   },
   {
     id: 5,
@@ -134,10 +144,39 @@ export const ACTIVE_SERVERS = SERVERS.filter((server) => server.enabled);
 
 /**
  * Returns the embed URL for a given server id, media type, and TMDB id.
+ * For anime with mapped MAL/AniList IDs, routes Sub/Dub servers to `/anime/.../{sub|dub}`.
  */
-export function getServerEmbedUrl(serverId, itemId, mediaType, seasonNum, episodeNum) {
+export function getServerEmbedUrl(
+  serverId,
+  itemId,
+  mediaType,
+  seasonNum,
+  episodeNum,
+  animeContext = null
+) {
   const server =
     ACTIVE_SERVERS.find((s) => s.id === serverId) || ACTIVE_SERVERS[0];
+
+  if (
+    animeContext?.isAnime &&
+    animeContext?.audio &&
+    server.animeUrl &&
+    (animeContext.malId || animeContext.anilistId)
+  ) {
+    const ep = mediaType === "movie" ? 1 : episodeNum;
+    const withinRange =
+      !animeContext.episodes || ep <= animeContext.episodes;
+    if (withinRange) {
+      const url = server.animeUrl({
+        malId: animeContext.malId,
+        anilistId: animeContext.anilistId,
+        episode: ep,
+        audio: animeContext.audio,
+      });
+      if (url) return url;
+    }
+  }
+
   return mediaType === "movie"
     ? server.movieUrl(itemId)
     : server.tvUrl(itemId, seasonNum, episodeNum);

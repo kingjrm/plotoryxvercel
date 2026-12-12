@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MovieCard from "@/components/MovieCard";
 import { ACTIVE_SERVERS, getServerEmbedUrl } from "@/config/servers";
-import { getTmdbLogoUrl } from "@/config/tmdb";
+import { getTmdbLogoUrl, isAnimeContent } from "@/config/tmdb";
 
 export default function WatchClient({ details, id, type, initialSeason, initialEpisode }) {
   const router = useRouter();
@@ -21,9 +21,13 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
   const [inWatchlist, setInWatchlist] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [seasonMenuOpen, setSeasonMenuOpen] = useState(false);
+  const [animeAudio, setAnimeAudio] = useState("sub");
+  const [animeIds, setAnimeIds] = useState(null);
   const playerWrapperRef = useRef(null);
   const userSelectedServerRef = useRef(false);
   const seasonDropdownRef = useRef(null);
+
+  const isAnime = isAnimeContent(details);
 
   const title = details.title || details.name || "Unknown";
   const backdropPath = details.backdrop_path
@@ -43,6 +47,7 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
         seasons.push({
           season_number: s.season_number,
           episode_count: s.episode_count,
+          air_date: s.air_date || "",
           name: s.name,
         });
       }
@@ -52,10 +57,47 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
   useEffect(() => {
     const a = localStorage.getItem("autoplayNext");
     if (a !== null) setAutoplayNext(JSON.parse(a));
+    const savedAudio = localStorage.getItem("animeAudio");
+    if (savedAudio === "sub" || savedAudio === "dub") {
+      setAnimeAudio(savedAudio);
+    }
     setWatchedEpisodes(JSON.parse(localStorage.getItem("watchedEpisodes")) || {});
     const wl = JSON.parse(localStorage.getItem("watchlist")) || [];
     setInWatchlist(wl.some((item) => item.id === id && item.type === type));
   }, [id, type]);
+
+  useEffect(() => {
+    if (!isAnime) {
+      setAnimeIds(null);
+      return;
+    }
+    const seasonEntry = seasons.find((s) => s.season_number === currentSeason);
+    const seasonYear =
+      (seasonEntry?.air_date && seasonEntry.air_date.slice(0, 4)) || year || "";
+    const originalTitle = details.original_title || details.original_name || "";
+    const params = new URLSearchParams({
+      title,
+      type,
+      season: String(currentSeason),
+    });
+    if (originalTitle) params.set("originalTitle", originalTitle);
+    if (seasonYear) params.set("year", seasonYear);
+    if (seasonEntry?.episode_count) {
+      params.set("episodes", String(seasonEntry.episode_count));
+    }
+
+    let cancelled = false;
+    fetch(`/api/anime_ids?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setAnimeIds(data);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAnime, id, type, title, details.original_title, details.original_name, currentSeason, year]);
 
   useEffect(() => {
     if (type !== "tv") return;
@@ -180,12 +222,41 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
     }
   };
 
+  const handleAnimeAudioSwitch = (nextMode) => {
+    setAnimeAudio(nextMode);
+    try {
+      localStorage.setItem("animeAudio", nextMode);
+    } catch {
+      // Ignore storage errors
+    }
+    const currentSrvObj = ACTIVE_SERVERS.find((s) => s.id === currentServer);
+    if (!currentSrvObj?.supportsAnimeAudio) {
+      const animeServer =
+        ACTIVE_SERVERS.find(
+          (s) => s.supportsAnimeAudio && serverStatuses[s.id]?.online !== false
+        ) || ACTIVE_SERVERS.find((s) => s.supportsAnimeAudio);
+      if (animeServer) {
+        userSelectedServerRef.current = true;
+        setCurrentServer(animeServer.id);
+      }
+    }
+  };
+
   const currentEmbedUrl = getServerEmbedUrl(
     currentServer,
     id,
     type,
     currentSeason,
-    currentEpisode
+    currentEpisode,
+    isAnime
+      ? {
+          isAnime: true,
+          audio: animeAudio,
+          malId: animeIds?.malId || null,
+          anilistId: animeIds?.anilistId || null,
+          episodes: animeIds?.episodes || null,
+        }
+      : null
   );
   const currentEpObj = episodes.find((e) => e.episode_number === currentEpisode);
   const recs = (details.recommendations?.results || [])
@@ -324,7 +395,7 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
               onWheel={(e) => window.scrollBy({ top: e.deltaY, behavior: "auto" })}
             >
               <iframe
-                key={`${currentServer}-${currentSeason}-${currentEpisode}-${reloadNonce}`}
+                key={`${currentServer}-${currentSeason}-${currentEpisode}-${animeAudio}-${animeIds?.malId || "na"}-${animeIds?.anilistId || "na"}-${reloadNonce}`}
                 id="videoPlayer"
                 src={currentEmbedUrl}
                 allowFullScreen
@@ -365,6 +436,24 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
               </div>
 
               <div className="wp-strip-right">
+                {isAnime && (
+                  <div className="wp-audio-switch" role="group" aria-label="Anime audio">
+                    <button
+                      type="button"
+                      className={`wp-audio-btn ${animeAudio === "sub" ? "active" : ""}`}
+                      onClick={() => handleAnimeAudioSwitch("sub")}
+                    >
+                      Sub
+                    </button>
+                    <button
+                      type="button"
+                      className={`wp-audio-btn ${animeAudio === "dub" ? "active" : ""}`}
+                      onClick={() => handleAnimeAudioSwitch("dub")}
+                    >
+                      Dub
+                    </button>
+                  </div>
+                )}
                 <button
                   type="button"
                   className="wp-mini-btn"
@@ -885,6 +974,36 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           flex-shrink: 0;
           margin-left: auto;
         }
+        .wp-audio-switch {
+          display: inline-flex;
+          align-items: center;
+          padding: 2px;
+          border-radius: 99px;
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          gap: 2px;
+        }
+        .wp-audio-btn {
+          padding: 4px 10px;
+          border-radius: 99px;
+          border: none;
+          background: transparent;
+          color: rgba(255, 255, 255, 0.62);
+          font-family: inherit;
+          font-size: 0.71rem;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+          cursor: pointer;
+          transition: background 0.15s ease, color 0.15s ease;
+        }
+        .wp-audio-btn:hover {
+          color: #ffffff;
+        }
+        .wp-audio-btn.active {
+          background: rgba(229, 9, 20, 0.24);
+          color: #ffffff;
+          box-shadow: inset 0 0 0 1px rgba(229, 9, 20, 0.55);
+        }
         .wp-mini-btn {
           display: inline-flex;
           align-items: center;
@@ -1287,6 +1406,8 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
             width: auto;
             margin-left: auto;
             gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
           }
           .wp-mini-btn {
             flex: 0 0 auto;
