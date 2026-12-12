@@ -1,14 +1,14 @@
-import { fetchFromTMDB, getTmdbLogoUrl } from "@/config/tmdb";
-import MoviesClient from "@/components/MoviesClient";
+import { applyYearFilter, fetchFeaturedMeta, fetchFromTMDB } from "@/config/tmdb";
+import CatalogClient from "@/components/CatalogClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function MoviesPage({ searchParams }) {
-  const resolvedSearchParams = await searchParams;
-  const genre = resolvedSearchParams.genre || null;
-  const list = resolvedSearchParams.list || "popular";
-  const minRating = resolvedSearchParams.rating || "";
-  const year = resolvedSearchParams.year || "";
+  const resolved = await searchParams;
+  const genre = resolved.genre || null;
+  const list = resolved.list || "popular";
+  const minRating = resolved.rating || "";
+  const year = resolved.year || "";
 
   const apiParams = {
     page: "1",
@@ -17,18 +17,7 @@ export default async function MoviesPage({ searchParams }) {
   if (list === "top_rated") apiParams["vote_count.gte"] = "300";
   if (genre) apiParams["with_genres"] = genre;
   if (minRating) apiParams["vote_average.gte"] = minRating;
-  if (year) {
-    if (/^\d{4}$/.test(year)) {
-      apiParams["primary_release_year"] = year;
-    } else if (year === "2020s") {
-      apiParams["primary_release_date.gte"] = "2020-01-01";
-    } else if (year === "2010s") {
-      apiParams["primary_release_date.gte"] = "2010-01-01";
-      apiParams["primary_release_date.lte"] = "2019-12-31";
-    } else if (year === "classic") {
-      apiParams["primary_release_date.lte"] = "2009-12-31";
-    }
-  }
+  applyYearFilter(apiParams, year, "primary_release");
 
   const hasFilters = Boolean(genre || minRating || year);
   let endpoint = "/discover/movie";
@@ -40,34 +29,18 @@ export default async function MoviesPage({ searchParams }) {
   }
 
   const movies = await fetchFromTMDB(endpoint, apiParams);
-  const totalPages = movies?.total_pages || 1;
-
-  // Fetch official title logo + genres for the featured #1 movie
-  let featuredMeta = null;
-  const firstMovie = movies?.results?.find((m) => m.backdrop_path) || movies?.results?.[0];
-  if (firstMovie?.id) {
-    const details = await fetchFromTMDB(`/movie/${firstMovie.id}`, {
-      append_to_response: "images",
-      include_image_language: "en,null",
-    }).catch(() => null);
-    if (details) {
-      featuredMeta = {
-        id: firstMovie.id,
-        logoUrl: getTmdbLogoUrl(details.images, "w500"),
-        genres: (details.genres || []).slice(0, 3).map((g) => g.name),
-      };
-    }
-  }
+  const featuredMeta = await fetchFeaturedMeta(movies?.results, "movie");
 
   return (
-    <MoviesClient
-      initialMovies={movies}
-      initialGenre={genre}
+    <CatalogClient
+      mode="movie"
+      initialItems={movies?.results || []}
+      initialGenre={genre || ""}
       initialList={list}
       initialRating={minRating}
       initialYear={year}
       featuredMeta={featuredMeta}
-      totalPages={totalPages}
+      totalPages={movies?.total_pages || 1}
     />
   );
 }
