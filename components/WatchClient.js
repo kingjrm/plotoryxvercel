@@ -587,12 +587,14 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           top: 0;
           left: 0;
           right: 0;
-          height: 540px;
+          height: 480px;
           background-size: cover;
           background-position: center 20%;
-          filter: blur(60px) saturate(130%);
-          opacity: 0.22;
+          filter: blur(80px) saturate(85%);
+          opacity: 0.14;
           transform: scale(1.08);
+          -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, transparent 100%);
+          mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, transparent 100%);
           pointer-events: none;
         }
         .wp-ambient-scrim {
@@ -600,11 +602,11 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           top: 0;
           left: 0;
           right: 0;
-          height: 580px;
+          height: 520px;
           background: linear-gradient(
             to bottom,
-            rgba(10, 10, 12, 0.55) 0%,
-            rgba(10, 10, 12, 0.86) 65%,
+            rgba(10, 10, 12, 0.6) 0%,
+            rgba(10, 10, 12, 0.88) 65%,
             #0a0a0c 100%
           );
           pointer-events: none;
@@ -908,10 +910,8 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           display: flex;
           flex-direction: column;
           border-radius: 16px;
-          background: rgba(255, 255, 255, 0.035);
+          background: #131317;
           border: 1px solid rgba(255, 255, 255, 0.08);
-          backdrop-filter: blur(18px);
-          -webkit-backdrop-filter: blur(18px);
           overflow: visible;
         }
         @media (min-width: 1081px) {
