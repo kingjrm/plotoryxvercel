@@ -1065,10 +1065,6 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
           scrollbar-width: thin;
           scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
         }
-          gap: 4px;
-          scrollbar-width: thin;
-          scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
-        }
         .wp-ep-list::-webkit-scrollbar {
           width: 4px;
         }
