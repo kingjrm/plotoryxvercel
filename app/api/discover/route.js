@@ -21,6 +21,31 @@ export async function GET(request) {
     return NextResponse.json(data || { results: [], total_pages: 0 });
   }
 
+  if (type === "anime") {
+    const media = searchParams.get("media") === "movie" ? "movie" : "tv";
+    const sortBy = list === "top_rated" ? "vote_average.desc" : "popularity.desc";
+    const apiParams = {
+      page,
+      sort_by: sortBy,
+      with_original_language: "ja",
+      with_genres: genre ? `16,${genre}` : "16",
+    };
+    if (list === "top_rated") apiParams["vote_count.gte"] = "150";
+    if (minRating) apiParams["vote_average.gte"] = minRating;
+    applyYearFilter(apiParams, year, media === "movie" ? "primary_release" : "first_air");
+
+    const data = await fetchFromTMDB(`/discover/${media}`, apiParams);
+    const tagged = (data?.results || []).map((item) => ({
+      ...item,
+      media_type: media,
+    }));
+    return NextResponse.json({
+      ...(data || {}),
+      results: tagged,
+      total_pages: data?.total_pages || 0,
+    });
+  }
+
   const sortBy = list === "top_rated" ? "vote_average.desc" : "popularity.desc";
   const apiParams = { page, sort_by: sortBy };
   if (list === "top_rated") apiParams["vote_count.gte"] = type === "tv" ? "200" : "300";

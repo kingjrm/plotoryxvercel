@@ -58,7 +58,16 @@ const LIST_TABS_BY_MODE = {
     { id: "on_the_air",   label: "On The Air",   icon: "radio-outline" },
     { id: "airing_today", label: "Airing Today", icon: "tv-outline" },
   ],
+  anime: [
+    { id: "popular",   label: "Popular",   icon: "flame-outline" },
+    { id: "top_rated", label: "Top Rated", icon: "star-outline" },
+  ],
 };
+
+const ANIME_MEDIA_TABS = [
+  { id: "tv",    label: "Series", icon: "tv-outline" },
+  { id: "movie", label: "Movies", icon: "film-outline" },
+];
 
 const TV_CATEGORIES = [
   { id: "",       label: "All Shows" },
@@ -110,9 +119,14 @@ export default function CatalogClient({
 }) {
   const router = useRouter();
   const isTrending = mode === "trending";
+  const isAnime = mode === "anime";
   const isTv = mode === "tv";
 
-  const genres = isTv ? TV_GENRES : MOVIE_GENRES;
+  const genres = isAnime
+    ? (selectedMedia === "movie" ? MOVIE_GENRES : TV_GENRES).filter((g) => g.id !== "16")
+    : isTv
+      ? TV_GENRES
+      : MOVIE_GENRES;
   const listTabs = LIST_TABS_BY_MODE[mode] || [];
 
   const [items, setItems] = useState(initialItems);
@@ -166,6 +180,7 @@ export default function CatalogClient({
         return params.toString();
       }
 
+      if (isAnime) params.set("media", state.media === "movie" ? "movie" : "tv");
       if (state.list && state.list !== "popular") params.set("list", state.list);
       if (isTv && state.category) params.set("category", state.category);
       if (state.genre) params.set("genre", state.genre);
@@ -173,18 +188,25 @@ export default function CatalogClient({
       if (state.year) params.set("year", state.year);
       return params.toString();
     },
-    [mode, isTrending, isTv]
+    [mode, isTrending, isAnime, isTv]
   );
 
   const buildBrowserPath = useCallback(
     (state) => {
-      const basePath = isTrending ? "/trending" : isTv ? "/tv" : "/movies";
+      const basePath = isTrending
+        ? "/trending"
+        : isAnime
+          ? "/anime"
+          : isTv
+            ? "/tv"
+            : "/movies";
       const params = new URLSearchParams();
 
       if (isTrending) {
         if (state.media !== "all") params.set("media", state.media);
         if (state.window !== "day") params.set("window", state.window);
       } else {
+        if (isAnime && state.media === "movie") params.set("media", "movie");
         if (state.list && state.list !== "popular") params.set("list", state.list);
         if (isTv && state.category) params.set("category", state.category);
         if (state.genre) params.set("genre", state.genre);
@@ -195,7 +217,7 @@ export default function CatalogClient({
       const qs = params.toString();
       return qs ? `${basePath}?${qs}` : basePath;
     },
-    [isTrending, isTv]
+    [isTrending, isAnime, isTv]
   );
 
   const syncUrlAndFetch = useCallback(
@@ -256,7 +278,7 @@ export default function CatalogClient({
       list: "popular",
       rating: "",
       year: "",
-      media: "all",
+      media: isAnime ? "tv" : "all",
       window: "day",
     });
   };
@@ -331,13 +353,21 @@ export default function CatalogClient({
 
   const hasAnyFilter = isTrending
     ? Boolean(selectedMedia !== "all" || selectedWindow !== "day" || selectedRating)
-    : Boolean(
-        selectedGenre ||
-          selectedCategory ||
-          selectedRating ||
-          selectedYear ||
-          selectedList !== "popular"
-      );
+    : isAnime
+      ? Boolean(
+          selectedGenre ||
+            selectedRating ||
+            selectedYear ||
+            selectedList !== "popular" ||
+            selectedMedia === "movie"
+        )
+      : Boolean(
+          selectedGenre ||
+            selectedCategory ||
+            selectedRating ||
+            selectedYear ||
+            selectedList !== "popular"
+        );
 
   let pageHeading = "Popular Movies";
   if (isTrending) {
@@ -351,6 +381,12 @@ export default function CatalogClient({
       selectedWindow === "week"
         ? `Trending This Week · ${mediaLabel}`
         : `Trending Today · ${mediaLabel}`;
+  } else if (isAnime) {
+    const mediaLabel = selectedMedia === "movie" ? "Anime Movies" : "Anime Series";
+    pageHeading =
+      selectedGenre && activeGenreObj
+        ? `${activeGenreObj.name} ${mediaLabel}`
+        : `${activeListObj?.label || "Popular"} ${mediaLabel}`;
   } else if (isTv) {
     if (selectedCategory && activeCatObj?.id) {
       pageHeading =
@@ -374,10 +410,10 @@ export default function CatalogClient({
   const featuredType = featuredItem
     ? featuredItem.media_type === "tv" || (!featuredItem.title && featuredItem.name)
       ? "tv"
-      : isTv
+      : isTv || (isAnime && selectedMedia !== "movie")
         ? "tv"
         : "movie"
-    : isTv
+    : isTv || (isAnime && selectedMedia !== "movie")
       ? "tv"
       : "movie";
   const featuredLogo =
@@ -399,15 +435,19 @@ export default function CatalogClient({
 
   const spotlightBadgeText = isTrending
     ? `#1 Trending ${selectedWindow === "week" ? "This Week" : "Today"}`
-    : isTv
-      ? selectedCategory && activeCatObj?.id
-        ? `Featured · ${activeCatObj.label}`
+    : isAnime
+      ? selectedGenre && activeGenreObj
+        ? `Featured Anime · ${activeGenreObj.name}`
+        : `Featured · ${activeListObj?.label || "Popular"} Anime`
+      : isTv
+        ? selectedCategory && activeCatObj?.id
+          ? `Featured · ${activeCatObj.label}`
+          : selectedGenre && activeGenreObj
+            ? `Featured in ${activeGenreObj.name}`
+            : `Featured · ${activeListObj?.label || "Popular"}`
         : selectedGenre && activeGenreObj
           ? `Featured in ${activeGenreObj.name}`
-          : `Featured · ${activeListObj?.label || "Popular"}`
-      : selectedGenre && activeGenreObj
-        ? `Featured in ${activeGenreObj.name}`
-        : `Featured · ${activeListObj?.label || "Popular"}`;
+          : `Featured · ${activeListObj?.label || "Popular"}`;
 
   return (
     <div className="catalog-page">
@@ -547,6 +587,24 @@ export default function CatalogClient({
           )}
 
           <div className="catalog-right-filters">
+            {isAnime && (
+              <div className="catalog-pill-tabs compact" aria-label="Anime format">
+                {ANIME_MEDIA_TABS.map(({ id, label, icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`catalog-pill-tab ${
+                      (selectedMedia === "movie" ? "movie" : "tv") === id ? "active" : ""
+                    }`}
+                    onClick={() => updateFilter({ media: id, genre: "" })}
+                  >
+                    <ion-icon name={icon}></ion-icon>
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {isTrending && (
               <div className="catalog-pill-tabs compact" aria-label="Time window">
                 {TRENDING_WINDOWS.map(({ id, label }) => (

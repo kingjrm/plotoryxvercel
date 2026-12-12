@@ -194,8 +194,8 @@ export default function Navbar() {
     { href: "/",          label: "Home",      icon: "home-outline",        iconActive: "home" },
     { href: "/movies",    label: "Movies",    icon: "film-outline",        iconActive: "film" },
     { href: "/tv",        label: "Shows",     icon: "tv-outline",          iconActive: "tv" },
+    { href: "/anime",     label: "Anime",     icon: "sparkles-outline",    iconActive: "sparkles" },
     { href: "/genres",    label: "Genres",    icon: "apps-outline",        iconActive: "apps" },
-    { href: "/trending",  label: "Trending",  icon: "trending-up-outline", iconActive: "trending-up" },
     { href: "/favorites", label: "Watchlist", icon: "bookmark-outline",    iconActive: "bookmark" },
   ];
 
