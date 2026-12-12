@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { getTmdbLogoUrl } from "@/config/tmdb";
 
 export default function DetailsClient({ details, id, type }) {
   const router = useRouter();
@@ -15,6 +16,7 @@ export default function DetailsClient({ details, id, type }) {
   const iframeRef = useRef(null);
 
   const title = details.title || details.name || "Unknown";
+  const logoUrl = getTmdbLogoUrl(details.images, "w500");
   const releaseDate = details.release_date || details.first_air_date || "";
   const year = releaseDate ? releaseDate.substring(0, 4) : "";
   const runtime = details.runtime || (details.episode_run_time && details.episode_run_time[0]);
@@ -124,7 +126,11 @@ export default function DetailsClient({ details, id, type }) {
 
         {/* Hero Content — bottom left */}
         <div className="details-hero-content">
-          <h1 className="details-title-text">{title}</h1>
+          {logoUrl ? (
+            <img src={logoUrl} alt={title} className="details-title-logo" />
+          ) : (
+            <h1 className="details-title-text">{title}</h1>
+          )}
 
           <div className="details-meta-row">
             {voteAverage && (

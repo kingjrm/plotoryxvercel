@@ -4,11 +4,19 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MovieCard from "@/components/MovieCard";
+import { getTmdbLogoUrl } from "@/config/tmdb";
 
-export default function HomePageClient({ trending, popularMovies, topTv, topOneDetails }) {
+export default function HomePageClient({
+  trending,
+  popularMovies,
+  topTv,
+  topOneDetails,
+  heroMetaById = {},
+}) {
   const router = useRouter();
   // Carousel State
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [isCarouselPaused, setIsCarouselPaused] = useState(false);
   const carouselTimer = useRef(null);
   const heroRef = useRef(null);
   const progressBarRef = useRef(null);
@@ -58,10 +66,7 @@ export default function HomePageClient({ trending, popularMovies, topTv, topOneD
   const topTen = trending?.results?.slice(0, 10) || [];
 
   // Extract Top #1 spotlight metadata (logo, cast, trailer)
-  const topOneLogoPath =
-    topOneDetails?.images?.logos?.find((l) => l.iso_639_1 === "en")?.file_path ||
-    topOneDetails?.images?.logos?.[0]?.file_path ||
-    "";
+  const topOneLogoUrl = getTmdbLogoUrl(topOneDetails?.images, "w500");
   const topOneCast = (topOneDetails?.credits?.cast || [])
     .slice(0, 4)
     .map((c) => c.name)
@@ -150,20 +155,22 @@ export default function HomePageClient({ trending, popularMovies, topTv, topOneD
 
   // Carousel timer
   useEffect(() => {
-    if (heroes.length === 0) return;
+    if (heroes.length === 0 || isCarouselPaused) return;
     carouselTimer.current = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % heroes.length);
     }, 6000);
 
     return () => clearInterval(carouselTimer.current);
-  }, [heroes.length]);
+  }, [heroes.length, isCarouselPaused]);
 
   const goToSlide = (idx) => {
     setCurrentSlide(idx);
     clearInterval(carouselTimer.current);
-    carouselTimer.current = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % heroes.length);
-    }, 6000);
+    if (!isCarouselPaused && heroes.length > 0) {
+      carouselTimer.current = setInterval(() => {
+        setCurrentSlide((prev) => (prev + 1) % heroes.length);
+      }, 6000);
+    }
   };
 
   // Horizontal sliders scroll controls
@@ -329,6 +336,9 @@ export default function HomePageClient({ trending, popularMovies, topTv, topOneD
             const itemDate = item.release_date || item.first_air_date || "";
             const itemYear = itemDate ? itemDate.substring(0, 4) : "";
             const itemType = item.media_type || (item.title ? "movie" : "tv");
+            const heroMeta = heroMetaById[item.id] || {};
+            const heroLogoUrl = heroMeta.logoUrl || "";
+            const heroGenres = heroMeta.genres || [];
 
             return (
               <div
@@ -339,6 +349,26 @@ export default function HomePageClient({ trending, popularMovies, topTv, topOneD
                 {/* Bottom-left content overlay */}
                 <div className="hero-slide-overlay" />
                 <div className="hero-content-bottom">
+                  {heroLogoUrl ? (
+                    <img
+                      src={heroLogoUrl}
+                      alt={itemTitle}
+                      className="hero-title-logo"
+                    />
+                  ) : (
+                    <h1 className="hero-title-bebas">{itemTitle}</h1>
+                  )}
+
+                  <div className="hero-rank-row">
+                    <span className="hero-top10-badge">
+                      <span className="hero-top10-top">TOP</span>
+                      <span className="hero-top10-num">10</span>
+                    </span>
+                    <span className="hero-rank-text">
+                      #{index + 1} in {itemType === "movie" ? "movies" : "TV shows"}
+                    </span>
+                  </div>
+
                   <div className="hero-meta-info">
                     {itemRating && (
                       <span className="rating">
@@ -347,15 +377,21 @@ export default function HomePageClient({ trending, popularMovies, topTv, topOneD
                     )}
                     {itemYear && <span className="year">{itemYear}</span>}
                     <span className="type">{itemType === "movie" ? "Movie" : "TV Series"}</span>
+                    {heroGenres.map((genreName) => (
+                      <span key={genreName} className="hero-genre-item">
+                        {genreName}
+                      </span>
+                    ))}
                   </div>
-                  <h1 className="hero-title-bebas">{itemTitle}</h1>
-                  <p className="hero-desc">{itemOverview.substring(0, 180)}{itemOverview.length > 180 ? "..." : ""}</p>
+
+                  <p className="hero-desc">{itemOverview}</p>
+
                   <div className="hero-actions">
                     <Link href={`/watch?id=${item.id}&type=${itemType}`} className="btn netflix-btn-play">
-                      <ion-icon name="play" style={{ fontSize: "1.3rem" }}></ion-icon> Play
+                      <ion-icon name="play" style={{ fontSize: "1.15rem" }}></ion-icon> Play
                     </Link>
                     <Link href={`/details?id=${item.id}&type=${itemType}`} className="btn netflix-btn-info">
-                      <ion-icon name="information-circle-outline" style={{ fontSize: "1.3rem" }}></ion-icon> More Info
+                      <ion-icon name="information-circle-outline" style={{ fontSize: "1.2rem" }}></ion-icon> More info
                     </Link>
                   </div>
                 </div>
@@ -370,8 +406,18 @@ export default function HomePageClient({ trending, popularMovies, topTv, topOneD
               key={item.id}
               className={`carousel-dot ${index === currentSlide ? "active" : ""}`}
               onClick={() => goToSlide(index)}
+              aria-label={`Slide ${index + 1}`}
             ></button>
           ))}
+          <button
+            type="button"
+            className="carousel-pause-btn"
+            onClick={() => setIsCarouselPaused((p) => !p)}
+            aria-label={isCarouselPaused ? "Play hero carousel" : "Pause hero carousel"}
+            title={isCarouselPaused ? "Resume" : "Pause"}
+          >
+            <ion-icon name={isCarouselPaused ? "play" : "pause"}></ion-icon>
+          </button>
         </div>
       </div>
 
@@ -490,9 +536,9 @@ export default function HomePageClient({ trending, popularMovies, topTv, topOneD
                           )}
                           <div className="top10-spotlight-scrim" />
                           <div className="top10-spotlight-overlay">
-                            {topOneLogoPath ? (
+                            {topOneLogoUrl ? (
                               <img
-                                src={`https://image.tmdb.org/t/p/w500${topOneLogoPath}`}
+                                src={topOneLogoUrl}
                                 alt={itemTitle}
                                 className="top10-logo-img"
                               />

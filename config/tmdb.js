@@ -21,3 +21,21 @@ export async function fetchFromTMDB(endpoint, params = {}) {
     return null;
   }
 }
+
+/**
+ * Picks the best available title logo URL from TMDB `images.logos`.
+ */
+export function getTmdbLogoUrl(images, size = "w500") {
+  const logos = images?.logos;
+  if (!Array.isArray(logos) || logos.length === 0) return "";
+
+  const preferred =
+    logos.find((l) => l.iso_639_1 === "en" && !l.file_path?.endsWith(".svg")) ||
+    logos.find((l) => l.iso_639_1 === "en") ||
+    logos.find((l) => l.iso_639_1 === null) ||
+    logos[0];
+
+  return preferred?.file_path
+    ? `https://image.tmdb.org/t/p/${size}${preferred.file_path}`
+    : "";
+}
