@@ -122,13 +122,6 @@ export default function CatalogClient({
   const isAnime = mode === "anime";
   const isTv = mode === "tv";
 
-  const genres = isAnime
-    ? (selectedMedia === "movie" ? MOVIE_GENRES : TV_GENRES).filter((g) => g.id !== "16")
-    : isTv
-      ? TV_GENRES
-      : MOVIE_GENRES;
-  const listTabs = LIST_TABS_BY_MODE[mode] || [];
-
   const [items, setItems] = useState(initialItems);
   const [selectedGenre, setSelectedGenre] = useState(initialGenre);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
@@ -137,6 +130,13 @@ export default function CatalogClient({
   const [selectedYear, setSelectedYear] = useState(initialYear);
   const [selectedMedia, setSelectedMedia] = useState(initialMedia);
   const [selectedWindow, setSelectedWindow] = useState(initialWindow);
+
+  const genres = isAnime
+    ? (selectedMedia === "movie" ? MOVIE_GENRES : TV_GENRES).filter((g) => g.id !== "16")
+    : isTv
+      ? TV_GENRES
+      : MOVIE_GENRES;
+  const listTabs = LIST_TABS_BY_MODE[mode] || [];
 
   const [currentPage, setCurrentPage] = useState(1);
   const [maxPages, setMaxPages] = useState(totalPages || 1);
