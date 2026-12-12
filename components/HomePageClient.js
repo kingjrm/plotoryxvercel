@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MovieCard from "@/components/MovieCard";
-import { getTmdbLogoUrl } from "@/config/tmdb";
+import { formatReleaseDate, getTmdbLogoUrl, isComingSoon } from "@/config/tmdb";
 
 export default function HomePageClient({
   trending,
@@ -339,6 +339,7 @@ export default function HomePageClient({
             const heroMeta = heroMetaById[item.id] || {};
             const heroLogoUrl = heroMeta.logoUrl || "";
             const heroGenres = heroMeta.genres || [];
+            const heroComingSoon = isComingSoon(item);
 
             return (
               <div
@@ -367,6 +368,11 @@ export default function HomePageClient({
                     <span className="hero-rank-text">
                       #{index + 1} in {itemType === "movie" ? "movies" : "TV shows"}
                     </span>
+                    {heroComingSoon && (
+                      <span className="spotlight-coming-soon-pill">
+                        Coming Soon{itemDate ? ` · ${formatReleaseDate(itemDate)}` : ""}
+                      </span>
+                    )}
                   </div>
 
                   <div className="hero-meta-info">
@@ -511,6 +517,7 @@ export default function HomePageClient({
                     ? (Math.round(item.vote_average * 10) / 10).toFixed(1)
                     : null;
                   const href = `/details?id=${item.id}&type=${itemType}`;
+                  const itemComingSoon = isComingSoon(item);
 
                   if (rank === 1) {
                     const spotlightBg = item.backdrop_path
@@ -531,6 +538,9 @@ export default function HomePageClient({
                             <span className="card-rank-top">TOP</span>
                             <span className="card-rank-num">1</span>
                           </div>
+                          {itemComingSoon && (
+                            <div className="card-coming-soon-badge">Coming Soon</div>
+                          )}
                           {spotlightBg && (
                             <img loading="lazy" src={spotlightBg} alt={itemTitle} className="top10-bg-img" />
                           )}
@@ -607,6 +617,9 @@ export default function HomePageClient({
                           <span className="card-rank-top">TOP</span>
                           <span className="card-rank-num">{rank}</span>
                         </div>
+                        {itemComingSoon && (
+                          <div className="card-coming-soon-badge">Coming Soon</div>
+                        )}
                         {posterSrc ? (
                           <img loading="lazy" src={posterSrc} alt={itemTitle} className="top10-bg-img" />
                         ) : (

@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MovieCard from "@/components/MovieCard";
+import { formatReleaseDate, isComingSoon } from "@/config/tmdb";
 
 const MOVIE_GENRES = [
   { id: "",      name: "All Genres",  icon: "apps-outline" },
@@ -394,6 +395,7 @@ export default function CatalogClient({
   const featuredDate =
     featuredItem?.release_date || featuredItem?.first_air_date || "";
   const featuredYear = featuredDate ? featuredDate.slice(0, 4) : "";
+  const featuredComingSoon = isComingSoon(featuredItem);
 
   const spotlightBadgeText = isTrending
     ? `#1 Trending ${selectedWindow === "week" ? "This Week" : "Today"}`
@@ -419,9 +421,16 @@ export default function CatalogClient({
         >
           <div className="catalog-spotlight-scrim" />
           <div className="container catalog-spotlight-inner">
-            <div className="catalog-spotlight-badge">
-              <span className="catalog-badge-dot" />
-              <span>{spotlightBadgeText}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "14px" }}>
+              <div className="catalog-spotlight-badge" style={{ marginBottom: 0 }}>
+                <span className="catalog-badge-dot" />
+                <span>{spotlightBadgeText}</span>
+              </div>
+              {featuredComingSoon && (
+                <span className="spotlight-coming-soon-pill">
+                  Coming Soon{featuredDate ? ` · ${formatReleaseDate(featuredDate)}` : ""}
+                </span>
+              )}
             </div>
 
             {featuredLogo ? (

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { isComingSoon } from "@/config/tmdb";
 
 export default function MovieCard({ item, rank }) {
   const router = useRouter();
@@ -16,6 +17,7 @@ export default function MovieCard({ item, rank }) {
   const releaseDate = item.release_date || item.first_air_date || "";
   const year = releaseDate ? releaseDate.substring(0, 4) : "";
   const type = item.media_type === "tv" || (!item.title && item.name) ? "tv" : "movie";
+  const comingSoon = isComingSoon(item);
 
   // Prefer backdrop for landscape layout; fallback to poster
   const backdropPath = item.backdrop_path
@@ -53,6 +55,9 @@ export default function MovieCard({ item, rank }) {
             <span className="card-rank-top">TOP</span>
             <span className="card-rank-num">{rank}</span>
           </div>
+        )}
+        {comingSoon && (
+          <div className="card-coming-soon-badge">Coming Soon</div>
         )}
         {backdropPath ? (
           <img loading="lazy" src={backdropPath} alt={title} />

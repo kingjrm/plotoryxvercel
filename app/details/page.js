@@ -60,8 +60,8 @@ export default async function DetailsPage({ searchParams }) {
   if (!id) notFound();
 
   const appendFields = type === "tv"
-    ? "credits,videos,recommendations,content_ratings,seasons,images"
-    : "credits,videos,recommendations,release_dates,images";
+    ? "credits,videos,recommendations,similar,content_ratings,seasons,images"
+    : "credits,videos,recommendations,similar,release_dates,images";
 
   const details = await fetchFromTMDB(`/${type}/${id}`, {
     append_to_response: appendFields,

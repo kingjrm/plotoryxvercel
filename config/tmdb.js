@@ -84,3 +84,44 @@ export async function fetchFeaturedMeta(results, fallbackType = "movie") {
     genres: (details.genres || []).slice(0, 3).map((g) => g.name),
   };
 }
+
+const UNRELEASED_STATUSES = new Set([
+  "Planned",
+  "In Production",
+  "Post Production",
+  "Rumored",
+]);
+
+/**
+ * Returns true when a movie or show has not been released yet.
+ */
+export function isComingSoon(item, referenceDate) {
+  if (!item) return false;
+  const today = referenceDate || new Date().toISOString().slice(0, 10);
+  const releaseDate = item.release_date || item.first_air_date || "";
+
+  if (releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) {
+    if (releaseDate > today) return true;
+  }
+
+  if (item.status && UNRELEASED_STATUSES.has(item.status)) {
+    return !releaseDate || releaseDate > today;
+  }
+
+  return false;
+}
+
+/**
+ * Formats a YYYY-MM-DD TMDB date into a readable label (e.g. "Dec 18, 2026").
+ */
+export function formatReleaseDate(dateStr) {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr || "";
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
