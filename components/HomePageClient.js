@@ -134,10 +134,17 @@ export default function HomePageClient({ trending, popularMovies, topTv, topOneD
           }
         });
       },
-      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.02, rootMargin: "0px 0px -20px 0px" }
     );
 
-    sections.forEach((el) => observer.observe(el));
+    sections.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.95) {
+        el.classList.add("is-visible");
+      } else {
+        observer.observe(el);
+      }
+    });
     return () => observer.disconnect();
   }, [continueWatchingList.length]);
 

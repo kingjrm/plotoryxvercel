@@ -3293,8 +3293,6 @@ select option {
 }
 @media (max-width: 576px) {
     .shuffle-banner {
-@media (max-width: 576px) {
-    .shuffle-banner {
         padding: 24px;
     }
     .shuffle-form-wrapper {
@@ -4988,6 +4986,7 @@ body.lights-off-active .player-container {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    min-width: 0;
     text-decoration: none;
     cursor: pointer;
     transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, filter 0.25s ease;
