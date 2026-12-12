@@ -3,12 +3,13 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ACTIVE_SERVERS, getServerEmbedUrl } from "@/config/servers";
 
 export default function WatchClient({ details, id, type, initialSeason, initialEpisode }) {
   const router = useRouter();
   const [currentSeason, setCurrentSeason] = useState(initialSeason);
   const [currentEpisode, setCurrentEpisode] = useState(initialEpisode);
-  const [currentServer, setCurrentServer] = useState(1);
+  const [currentServer, setCurrentServer] = useState(ACTIVE_SERVERS[0]?.id ?? 1);
   const [episodes, setEpisodes] = useState([]);
   const [episodesLoading, setEpisodesLoading] = useState(false);
   const [serverStatuses, setServerStatuses] = useState({});
@@ -16,6 +17,7 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
   const [watchedEpisodes, setWatchedEpisodes] = useState({});
   const [episodeDrawerOpen, setEpisodeDrawerOpen] = useState(false);
   const playerWrapperRef = useRef(null);
+  const userSelectedServerRef = useRef(false);
 
   const title = details.title || details.name || "Unknown";
   const backdropPath = details.backdrop_path ? `https://image.tmdb.org/t/p/original${details.backdrop_path}` : "";
@@ -60,11 +62,12 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
       .then(r => r.json())
       .then(d => {
         setServerStatuses(d);
-        // Auto-select first online server
-        const firstOnline = Object.entries(d)
-          .sort(([a], [b]) => Number(a) - Number(b))
-          .find(([, info]) => info.online);
-        if (firstOnline) setCurrentServer(Number(firstOnline[0]));
+        // Only auto-switch if the user hasn't picked a server and the primary server is offline
+        if (userSelectedServerRef.current) return;
+        const defaultId = ACTIVE_SERVERS[0]?.id ?? 1;
+        if (d[defaultId]?.online) return;
+        const firstOnline = ACTIVE_SERVERS.find((srv) => d[srv.id]?.online);
+        if (firstOnline) setCurrentServer(firstOnline.id);
       })
       .catch(() => {});
   }, []);
@@ -82,20 +85,6 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
     if (list.length > 20) list = list.slice(0, 20);
     localStorage.setItem("continueWatching", JSON.stringify(list));
   }, [id, type, currentSeason, currentEpisode]);
-
-  const getEmbedUrl = (server, itemId, mediaType, seasonNum, episodeNum) => {
-    switch (server) {
-      case 1: return mediaType === "movie" ? `https://vsrc.su/embed/movie/${itemId}?autoplay=1` : `https://vsrc.su/embed/tv/${itemId}/${seasonNum}/${episodeNum}?autoplay=1`;
-      case 2: return mediaType === "movie" ? `https://vidsrcme.ru/embed/movie?tmdb=${itemId}&autoplay=1` : `https://vidsrcme.ru/embed/tv?tmdb=${itemId}&season=${seasonNum}&episode=${episodeNum}&autoplay=1`;
-      case 3: return mediaType === "movie" ? `https://vidsrc.cc/v2/embed/movie/${itemId}?autoplay=1` : `https://vidsrc.cc/v2/embed/tv/${itemId}/${seasonNum}/${episodeNum}?autoplay=1`;
-      case 4: return mediaType === "movie" ? `https://vidlink.pro/movie/${itemId}?primaryColor=e50914&autoplay=true` : `https://vidlink.pro/tv/${itemId}/${seasonNum}/${episodeNum}?primaryColor=e50914&autoplay=true`;
-      case 5: return mediaType === "movie" ? `https://embed.su/embed/movie/${itemId}?autoplay=1` : `https://embed.su/embed/tv/${itemId}/${seasonNum}/${episodeNum}?autoplay=1`;
-      case 6: return mediaType === "movie" ? `https://autoembed.cc/embed/movie/${itemId}?autoplay=1` : `https://autoembed.cc/embed/tv/${itemId}?s=${seasonNum}&e=${episodeNum}&autoplay=1`;
-      case 7: return mediaType === "movie" ? `https://moviesapi.club/movie/${itemId}?autoplay=1` : `https://moviesapi.club/tv/${itemId}/${seasonNum}/${episodeNum}?autoplay=1`;
-      case 8: return mediaType === "movie" ? `https://multiembed.to/embed.php?type=movie&tmdb=${itemId}&autoplay=1` : `https://multiembed.to/embed.php?type=tv&tmdb=${itemId}&s=${seasonNum}&e=${episodeNum}&autoplay=1`;
-      default: return `https://vsrc.su/embed/movie/${itemId}?autoplay=1`;
-    }
-  };
 
   const currentSeasonObj = seasons.find(s => s.season_number === currentSeason);
   const maxEpisodes = currentSeasonObj ? currentSeasonObj.episode_count : 1;
@@ -117,12 +106,7 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
     }
   };
 
-  const SERVERS = [
-    "VidSrc.to", "VidSrc.me", "VidSrc.cc", "VidLink.pro",
-    "Embed.su", "AutoEmbed", "MoviesAPI", "SuperEmbed"
-  ];
-
-  const currentEmbedUrl = getEmbedUrl(currentServer, id, type, currentSeason, currentEpisode);
+  const currentEmbedUrl = getServerEmbedUrl(currentServer, id, type, currentSeason, currentEpisode);
   const currentEpObj = episodes.find(e => e.episode_number === currentEpisode);
 
   return (
@@ -155,18 +139,20 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
         {/* -- SERVER BAR -- */}
         <div className="wp-server-bar">
           <span className="wp-server-label">Server:</span>
-          {SERVERS.map((label, i) => {
-            const srvId = i + 1;
-            const status = serverStatuses[srvId];
+          {ACTIVE_SERVERS.map((srv) => {
+            const status = serverStatuses[srv.id];
             const dotCls = status ? (status.online ? "sdot online" : "sdot offline") : "sdot testing";
             return (
               <button
-                key={srvId}
-                className={`wp-server-chip ${currentServer === srvId ? "active" : ""}`}
-                onClick={() => setCurrentServer(srvId)}
+                key={srv.id}
+                className={`wp-server-chip ${currentServer === srv.id ? "active" : ""}`}
+                onClick={() => {
+                  userSelectedServerRef.current = true;
+                  setCurrentServer(srv.id);
+                }}
               >
                 <span className={dotCls}></span>
-                {label}
+                {srv.name}
               </button>
             );
           })}
