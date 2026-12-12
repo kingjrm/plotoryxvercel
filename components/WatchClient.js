@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MovieCard from "@/components/MovieCard";
 import { ACTIVE_SERVERS, getServerEmbedUrl } from "@/config/servers";
+import { getTmdbLogoUrl } from "@/config/tmdb";
 
 export default function WatchClient({ details, id, type, initialSeason, initialEpisode }) {
   const router = useRouter();
@@ -113,10 +114,12 @@ export default function WatchClient({ details, id, type, initialSeason, initialE
   }, [seasonMenuOpen]);
 
   useEffect(() => {
+    const logoUrl = getTmdbLogoUrl(details.images, "w500");
     const item = {
       id,
       type,
       title,
+      logoUrl,
       poster: details.poster_path
         ? `https://image.tmdb.org/t/p/w342${details.poster_path}`
         : "",

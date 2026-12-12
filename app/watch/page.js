@@ -14,7 +14,10 @@ export default async function WatchPage({ searchParams }) {
   if (!id) notFound();
 
   const [details, recommendations] = await Promise.all([
-    fetchFromTMDB(`/${type}/${id}`),
+    fetchFromTMDB(`/${type}/${id}`, {
+      append_to_response: "images",
+      include_image_language: "en,null",
+    }),
     fetchFromTMDB(`/${type}/${id}/recommendations`).catch(() => null),
   ]);
 

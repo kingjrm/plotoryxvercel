@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRef } from "react";
+import { useRouter } from "next/navigation";
 import { formatReleaseDate } from "@/config/tmdb";
+import { triggerMacOpenTransition } from "@/lib/cineMotion";
 
 function formatTotalDuration(totalMinutes) {
   if (!totalMinutes || totalMinutes <= 0) return "";
@@ -21,6 +23,7 @@ function formatPartRuntime(mins) {
 }
 
 export default function CollectionClient({ collection, parts = [], moreFranchises = [] }) {
+  const router = useRouter();
   const moreRowRef = useRef(null);
 
   const heroBg =
@@ -163,6 +166,18 @@ export default function CollectionClient({ collection, parts = [], moreFranchise
                   key={part.id}
                   href={`/details?id=${part.id}&type=movie`}
                   className="col-order-card"
+                  onClick={(e) =>
+                    triggerMacOpenTransition({
+                      event: e,
+                      element: e.currentTarget,
+                      href: `/details?id=${part.id}&type=movie`,
+                      router,
+                      imageSrc: imgUrl,
+                      title: part.title,
+                      logoUrl: part.logoUrl || "",
+                      subtitle: year ? `Part ${orderNum} · ${year}` : `Part ${orderNum}`,
+                    })
+                  }
                 >
                   <div className="col-order-thumb">
                     <span className="col-order-num">{orderNum}</span>

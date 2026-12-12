@@ -1,19 +1,23 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isComingSoon } from "@/config/tmdb";
+import { triggerMacOpenTransition } from "@/lib/cineMotion";
 
 export default function MovieCard({ item, rank }) {
   const router = useRouter();
+  const hoverTimerRef = useRef(null);
 
   if (!item || !item.id) return null;
 
   const id = item.id;
   const title = item.title || item.name || "Unknown";
-  const voteAverage = item.vote_average && item.vote_average > 0
-    ? Math.round(item.vote_average * 10) / 10
-    : null;
+  const voteAverage =
+    item.vote_average && item.vote_average > 0
+      ? (Math.round(item.vote_average * 10) / 10).toFixed(1)
+      : null;
   const releaseDate = item.release_date || item.first_air_date || "";
   const year = releaseDate ? releaseDate.substring(0, 4) : "";
   const type = item.media_type === "tv" || (!item.title && item.name) ? "tv" : "movie";
@@ -26,28 +30,78 @@ export default function MovieCard({ item, rank }) {
     : item.backdrop_path
       ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}`
       : "";
+  const backdropSrc = item.backdrop_path
+    ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}`
+    : imagePath;
 
   const href = `/details?id=${id}&type=${type}`;
 
-  const handleClick = (e) => {
-    e.preventDefault();
-    const card = e.currentTarget;
-    card.classList.add("card-clicking");
-    const grid = card.closest(".movie-grid") || card.closest(".movie-slider");
-    if (grid) {
-      grid.querySelectorAll(".movie-card").forEach((other) => {
-        if (other !== card) {
-          other.style.opacity = "0.25";
-          other.style.transform = "scale(0.96)";
-          other.style.filter = "blur(1px)";
-        }
-      });
+  const handleMouseEnter = (e) => {
+    if (
+      typeof window === "undefined" ||
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    ) {
+      return;
     }
-    setTimeout(() => router.push(href), 220);
+    const cardEl = e.currentTarget;
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = setTimeout(() => {
+      const rect = cardEl.getBoundingClientRect();
+      window.dispatchEvent(
+        new CustomEvent("plotoryx:hover-card", {
+          detail: {
+            id,
+            type,
+            title,
+            voteAverage,
+            year,
+            comingSoon,
+            fallbackImg: backdropSrc,
+            rect: {
+              left: rect.left,
+              top: rect.top,
+              width: rect.width,
+              height: rect.height,
+            },
+          },
+        })
+      );
+    }, 450);
+  };
+
+  const handleMouseLeave = (e) => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    if (e.relatedTarget?.closest?.(".px-hover-preview")) return;
+    window.dispatchEvent(new CustomEvent("plotoryx:hover-clear"));
+  };
+
+  const handleClick = (e) => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    triggerMacOpenTransition({
+      event: e,
+      element: e.currentTarget,
+      href,
+      router,
+      imageSrc: backdropSrc || imagePath,
+      title,
+      subtitle: `${type === "movie" ? "Movie" : "TV Series"}${year ? ` · ${year}` : ""}`,
+    });
   };
 
   return (
-    <Link href={href} className="movie-card" onClick={handleClick}>
+    <Link
+      href={href}
+      className="movie-card"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onClick={handleClick}
+    >
       <div className="movie-card-image">
         {rank && (
           <div className="card-rank-badge">

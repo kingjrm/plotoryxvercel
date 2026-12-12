@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import UpdatesModal from "@/components/UpdatesModal";
+import MotionExperience from "@/components/MotionExperience";
 import Script from "next/script";
 
 export const metadata = {
@@ -44,6 +46,9 @@ export default function RootLayout({ children }) {
         <main>{children}</main>
         <Footer />
         <UpdatesModal />
+        <Suspense fallback={null}>
+          <MotionExperience />
+        </Suspense>
         
         <Script
           type="module"

@@ -4,7 +4,9 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MovieCard from "@/components/MovieCard";
+import ShowcaseLandscapeCard from "@/components/ShowcaseLandscapeCard";
 import { formatReleaseDate, formatShortDate, getTmdbLogoUrl, isComingSoon } from "@/config/tmdb";
+import { fetchPreviewData, triggerMacOpenTransition } from "@/lib/cineMotion";
 
 export default function HomePageClient({
   trending,
@@ -30,6 +32,7 @@ export default function HomePageClient({
 
   // Continue Watching State
   const [continueWatchingList, setContinueWatchingList] = useState([]);
+  const [cwLogosByKey, setCwLogosByKey] = useState({});
 
   // Surprise Me State
   const [rouletteType, setRouletteType] = useState("movie");
@@ -80,10 +83,52 @@ export default function HomePageClient({
       (v) => v.site === "YouTube" && (v.type === "Trailer" || v.type === "Teaser")
     )?.key || "";
 
-  // Initialize Continue Watching from localStorage
+  // Initialize Continue Watching from localStorage & backfill missing title logos
   useEffect(() => {
     const list = JSON.parse(localStorage.getItem("continueWatching")) || [];
     setContinueWatchingList(list);
+
+    const missing = list.filter((item) => item?.id && !item.logoUrl);
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    Promise.all(
+      missing.slice(0, 10).map((item) =>
+        fetchPreviewData(item.id, item.type).then((data) => ({
+          key: `${item.type}:${item.id}`,
+          logoUrl: data?.logoUrl || "",
+          backdrop: data?.backdrop || "",
+        }))
+      )
+    ).then((results) => {
+      if (cancelled) return;
+      const logoMap = {};
+      results.forEach((r) => {
+        if (r.logoUrl) logoMap[r.key] = r.logoUrl;
+      });
+      if (Object.keys(logoMap).length > 0) {
+        setCwLogosByKey((prev) => ({ ...prev, ...logoMap }));
+      }
+      // Persist discovered logos back to localStorage for instant display next visit
+      const enriched = list.map((item) => {
+        const hit = results.find((r) => r.key === `${item.type}:${item.id}`);
+        if (!hit) return item;
+        return {
+          ...item,
+          logoUrl: item.logoUrl || hit.logoUrl || "",
+          backdrop: item.backdrop || hit.backdrop || "",
+        };
+      });
+      try {
+        localStorage.setItem("continueWatching", JSON.stringify(enriched));
+      } catch {
+        // Ignore storage write errors
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Scroll-driven progress bar + subtle hero parallax (no React re-renders during scroll)
@@ -303,21 +348,17 @@ export default function HomePageClient({
     };
   }, [trailerOpen]);
 
-  const handleTopCardNavigate = (e, href) => {
-    e.preventDefault();
-    const card = e.currentTarget;
-    card.classList.add("card-clicking");
-    const slider = card.closest(".movie-slider");
-    if (slider) {
-      slider.querySelectorAll(".movie-card, .top10-card").forEach((other) => {
-        if (other !== card) {
-          other.style.opacity = "0.25";
-          other.style.transform = "scale(0.96)";
-          other.style.filter = "blur(1px)";
-        }
-      });
-    }
-    setTimeout(() => router.push(href), 220);
+  const handleTopCardNavigate = (e, href, meta = {}) => {
+    triggerMacOpenTransition({
+      event: e,
+      element: e.currentTarget,
+      href,
+      router,
+      imageSrc: meta.imageSrc || "",
+      title: meta.title || "",
+      logoUrl: meta.logoUrl || "",
+      subtitle: meta.subtitle || "",
+    });
   };
 
   return (
@@ -442,48 +483,29 @@ export default function HomePageClient({
             <button className="slider-btn prev" aria-label="Slide Left" onClick={handleScrollLeft}>
               <ion-icon name="chevron-back-outline"></ion-icon>
             </button>
-            <div className="movie-slider" id="continueWatchingGrid">
+            <div className="movie-slider home-wide-slider" id="continueWatchingGrid">
               {continueWatchingList.map((item) => {
                 const isTV = item.type === "tv";
-                const episodeInfo = isTV ? `S${item.season} Ep${item.episode}` : "Movie";
+                const episodeInfo = isTV ? `S${item.season} · Ep${item.episode}` : "Movie";
                 const link = `/watch?id=${item.id}&type=${item.type}` + (isTV ? `&season=${item.season}&episode=${item.episode}` : "");
                 const cardImgSrc = item.backdrop || item.poster || "";
+                const logoUrl = item.logoUrl || cwLogosByKey[`${item.type}:${item.id}`] || "";
                 const progress = (parseInt(item.id) % 55) + 25;
 
                 return (
-                  <Link key={`${item.id}-${item.type}`} href={link} className="continue-card">
-                    <div className="continue-img-container">
-                      {cardImgSrc ? (
-                        <img loading="lazy" src={cardImgSrc} alt={item.title} />
-                      ) : (
-                        <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", background: "linear-gradient(135deg, #121526 0%, #0c0d16 100%)", padding: "20px", textAlign: "center" }}>
-                          <ion-icon name="image-outline" style={{ fontSize: "2.5rem", color: "rgba(255,255,255,0.1)", marginBottom: "10px" }}></ion-icon>
-                          <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-secondary)", lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" }}>
-                            {item.title}
-                          </div>
-                        </div>
-                      )}
-                      <div className="continue-play-overlay">
-                        <ion-icon name="play-circle-outline" className="continue-play-icon"></ion-icon>
-                      </div>
-                      <div className="continue-progress-bar">
-                        <div className="continue-progress-fill" style={{ width: `${progress}%` }}></div>
-                      </div>
-                    </div>
-                    <div className="continue-details">
-                      <div className="continue-text">
-                        <div className="continue-title" title={item.title}>
-                          {item.title}
-                        </div>
-                        <div className="continue-meta">{episodeInfo}</div>
-                      </div>
-                      <div className="continue-actions">
-                        <button className="continue-btn-play" aria-label="Play">
-                          <ion-icon name="play-circle"></ion-icon>
-                        </button>
-                      </div>
-                    </div>
-                  </Link>
+                  <ShowcaseLandscapeCard
+                    key={`${item.id}-${item.type}`}
+                    id={item.id}
+                    type={item.type}
+                    href={link}
+                    title={item.title}
+                    imageSrc={cardImgSrc}
+                    logoUrl={logoUrl}
+                    topLeftBadge={episodeInfo}
+                    progress={progress}
+                    subtitle={episodeInfo}
+                    className="cw-showcase-card"
+                  />
                 );
               })}
             </div>
@@ -513,34 +535,19 @@ export default function HomePageClient({
                 <ion-icon name="chevron-back-outline"></ion-icon>
               </button>
               <div className="movie-slider home-wide-slider">
-                {newInTheaters.map((movie) => {
-                  const href = `/details?id=${movie.id}&type=movie`;
-                  return (
-                    <Link
-                      key={`theater-${movie.id}`}
-                      href={href}
-                      className="home-landscape-card theater-card"
-                      onClick={(e) => handleTopCardNavigate(e, href)}
-                    >
-                      <img
-                        loading="lazy"
-                        src={`https://image.tmdb.org/t/p/w780${movie.backdrop_path}`}
-                        alt={movie.title}
-                      />
-                      <div className="home-landscape-scrim" />
-                      {movie.logoUrl ? (
-                        <img
-                          loading="lazy"
-                          src={movie.logoUrl}
-                          alt={movie.title}
-                          className="home-landscape-logo"
-                        />
-                      ) : (
-                        <div className="home-landscape-label">{movie.title}</div>
-                      )}
-                    </Link>
-                  );
-                })}
+                {newInTheaters.map((movie) => (
+                  <ShowcaseLandscapeCard
+                    key={`theater-${movie.id}`}
+                    id={movie.id}
+                    type="movie"
+                    href={`/details?id=${movie.id}&type=movie`}
+                    title={movie.title}
+                    imageSrc={`https://image.tmdb.org/t/p/w780${movie.backdrop_path}`}
+                    logoUrl={movie.logoUrl}
+                    subtitle="In Theaters"
+                    className="theater-card"
+                  />
+                ))}
               </div>
               <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
                 <ion-icon name="chevron-forward-outline"></ion-icon>
@@ -588,7 +595,13 @@ export default function HomePageClient({
                         key={`top-${item.id}`}
                         href={href}
                         className="top10-card top10-spotlight-card"
-                        onClick={(e) => handleTopCardNavigate(e, href)}
+                        onClick={(e) =>
+                          handleTopCardNavigate(e, href, {
+                            imageSrc: spotlightBg,
+                            title: itemTitle,
+                            logoUrl: topOneLogoUrl,
+                          })
+                        }
                       >
                         <div className="top10-card-frame top10-spotlight-frame">
                           <div className="card-rank-badge">
@@ -667,7 +680,14 @@ export default function HomePageClient({
                       key={`top-${item.id}`}
                       href={href}
                       className="top10-card top10-poster-card"
-                      onClick={(e) => handleTopCardNavigate(e, href)}
+                      onClick={(e) =>
+                        handleTopCardNavigate(e, href, {
+                          imageSrc: item.backdrop_path
+                            ? `https://image.tmdb.org/t/p/w780${item.backdrop_path}`
+                            : posterSrc,
+                          title: itemTitle,
+                        })
+                      }
                     >
                       <div className="top10-card-frame top10-poster-frame">
                         <div className="card-rank-badge">
@@ -881,38 +901,22 @@ export default function HomePageClient({
                 <ion-icon name="chevron-back-outline"></ion-icon>
               </button>
               <div className="movie-slider home-wide-slider">
-                {comingSoonMovies.map((movie) => {
-                  const href = `/details?id=${movie.id}&type=movie`;
-                  const shortDate = formatShortDate(movie.release_date);
-                  return (
-                    <Link
-                      key={`soon-${movie.id}`}
-                      href={href}
-                      className="home-landscape-card soon-card"
-                      onClick={(e) => handleTopCardNavigate(e, href)}
-                    >
-                      <img
-                        loading="lazy"
-                        src={`https://image.tmdb.org/t/p/w780${movie.backdrop_path}`}
-                        alt={movie.title}
-                      />
-                      <div className="home-landscape-scrim" />
-                      {shortDate && (
-                        <span className="home-soon-date-pill">{shortDate}</span>
-                      )}
-                      {movie.logoUrl ? (
-                        <img
-                          loading="lazy"
-                          src={movie.logoUrl}
-                          alt={movie.title}
-                          className="home-landscape-logo"
-                        />
-                      ) : (
-                        <div className="home-landscape-label">{movie.title}</div>
-                      )}
-                    </Link>
-                  );
-                })}
+                {comingSoonMovies.map((movie) => (
+                  <ShowcaseLandscapeCard
+                    key={`soon-${movie.id}`}
+                    id={movie.id}
+                    type="movie"
+                    href={`/details?id=${movie.id}&type=movie`}
+                    title={movie.title}
+                    imageSrc={`https://image.tmdb.org/t/p/w780${movie.backdrop_path}`}
+                    logoUrl={movie.logoUrl}
+                    topLeftBadge={formatShortDate(movie.release_date)}
+                    subtitle={
+                      movie.release_date ? formatReleaseDate(movie.release_date) : "Coming Soon"
+                    }
+                    className="soon-card"
+                  />
+                ))}
               </div>
               <button className="slider-btn next" aria-label="Slide Right" onClick={handleScrollRight}>
                 <ion-icon name="chevron-forward-outline"></ion-icon>
