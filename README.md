@@ -1,5 +1,15 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Deploy on Render
+
+Plotoryx uses server-rendered routes and API routes, so deploy it as a **Node.js Web Service**, not a Static Site. The Render settings are also defined in `render.yaml`:
+
+- Build command: `npm ci && npm run build`
+- Start command: `npm run start`
+- Health check path: `/`
+
+If the existing Render service is a Static Site, create a Web Service for this repository and use its new service URL (or move your custom domain to it). Static Sites cannot run this app's server-side routes.
+
 ## Getting Started
 
 First, run the development server:
