@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import UpdatesModal from "@/components/UpdatesModal";
 import MotionExperience from "@/components/MotionExperience";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata = {
   title: "Plotoryx | Free Movies & TV Streaming",
@@ -60,6 +61,7 @@ export default function RootLayout({ children }) {
           src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"
           strategy="afterInteractive"
         />
+        <Analytics />
       </body>
     </html>
   );
